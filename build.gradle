@@ -37,7 +37,10 @@ sourceSets.main.scala.srcDirs = ['src']
 sourceSets.test.scala.srcDirs = ['test']
 
 dependencies {
-    implementation "com.github.micycle1:processing-core-4:4.3"
+    implementation("org.processing:core:4.4.4")
+    implementation("org.jogamp.gluegen:gluegen-rt-main:2.5.0")
+// https://mvnrepository.com/artifact/org.jogamp.gluegen/gluegen-rt
+    implementation("org.jogamp.gluegen:gluegen-rt:2.5.0")
 
     implementation "org.scala-lang:scala-library:2.13.14"
     testImplementation('junit:junit:4.13.2')

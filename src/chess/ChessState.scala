@@ -10,23 +10,28 @@ case class ChessState(
                        board: Board = new Board(),
                        whiteTurn: Boolean = true,
                        playerWhite: Boolean = false,
-                       playWithEngine: Boolean = true,
+                       playWithEngine: Boolean = false,
                        moveStack: Vector[Move] = Vector(),
                      ) {
 
   private lazy val pseudoLegalMoves = generatePseudoLegalMoves();
 
+  private val ENGINE_DEPTH = 4;
+
   lazy val legalMoves: Map[Int, Set[Move]] = generateLegalMoves()
 
   def generateLegalMoves(): Map[Int, Set[Move]] = {
     val legalMoves: mutable.Map[Int, Set[Move]] = mutable.Map()
+    val placeholderBoard = board.copy(
+      board = board.board.clone()
+    );
 
     for ((pos, moves) <- pseudoLegalMoves.filter { case (pos, _) => Piece.isWhite(board.getPiece(pos)) == whiteTurn }) {
       val pieceMoves: ListBuffer[Move] = ListBuffer()
       for (move <- moves) {
-        val updatedBoard = board.makeMove(move)
+        val movedPiece = placeholderBoard.makeMove(move)
         val updatedState = copy(
-          board = updatedBoard,
+          board = placeholderBoard,
           whiteTurn = !whiteTurn,
           moveStack = moveStack.appended(move)
         )
@@ -40,11 +45,13 @@ case class ChessState(
             pieceMoves += move;
           }
         }
+        placeholderBoard.unmakeMove(move, movedPiece)
       }
 
       legalMoves(pos) = pieceMoves.toSet
     }
 
+    println(legal)
     legalMoves.toMap
   }
 
@@ -89,11 +96,10 @@ case class ChessState(
 
     if (move.isEmpty) return this;
 
-    val updatedBoard = board.makeMove(move.get)
-    if (updatedBoard == board) return this;
+    val movedPiece = board.makeMove(move.get)
+    if (movedPiece == -1) return this;
 
     copy(
-      board = updatedBoard,
       whiteTurn = !whiteTurn,
       moveStack = moveStack.appended(move.get)
     )
@@ -147,8 +153,11 @@ case class ChessState(
   }
 
   def playEngineMove(): ChessState = {
-    val (eval, bestMove) = Engine.search(this, 4);
+    val before = System.currentTimeMillis();
+    val (eval, bestMove) = Engine.search(this, ENGINE_DEPTH);
     if (bestMove.isDefined) {
+      val now = System.currentTimeMillis();
+      println(s"Time taken to perform move: ${(now - before)}")
       return movePiece(
         Board.boardPositionToSquare(bestMove.get.from),
         Board.boardPositionToSquare(bestMove.get.to),
@@ -160,6 +169,7 @@ case class ChessState(
         }
       )
     }
+
     this
   }
 

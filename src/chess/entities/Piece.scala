@@ -4,7 +4,7 @@ import scala.collection.mutable.ListBuffer
 import scala.util.control.Breaks.{break, breakable}
 
 object Piece {
-  val None = 0;
+  val None  = 0;
   val Pawn = 1;
   val Bishop = 2;
   val Knight = 3;
@@ -13,9 +13,7 @@ object Piece {
   val King = 6;
 
   val White = 8;
-  val Black = 16;
-
-  val Moved = 32;
+  val Moved = 16;
 
   def generateMoves(board: Board, from: Int): Set[Move] = {
     val piece = board.getPiece(from);
@@ -151,7 +149,7 @@ object MoveGenerator {
           case piece if !Piece.isValidPiece(piece) =>
           case piece if Piece.isWhite(piece) != Piece.isWhite(pieceToMove) =>
             if (board.isPromotionRank(posOnBoard, Piece.isWhite(pieceToMove))) {
-              val pieceToPromote = Piece.Moved | (if (Piece.isWhite(pieceToMove)) Piece.White else Piece.Black);
+              val pieceToPromote = Piece.Moved | (if (Piece.isWhite(pieceToMove)) Piece.White else 0);
               for(bits <- Piece.Bishop to Piece.Queen) {
                 moves += Promotion(from, posOnBoard, pieceToPromote | bits, pieceToMove)
               }
@@ -172,7 +170,7 @@ object MoveGenerator {
           board.getPiece(posOnBoard) match {
             case Piece.None =>
               if (board.isPromotionRank(posOnBoard, Piece.isWhite(pieceToMove))) {
-                val pieceToPromote = Piece.Moved | (if (Piece.isWhite(pieceToMove)) Piece.White else Piece.Black);
+                val pieceToPromote = Piece.Moved | (if (Piece.isWhite(pieceToMove)) Piece.White else 0);
                 for(bits <- Piece.Bishop to Piece.Queen) {
                   moves += Promotion(from, posOnBoard, pieceToPromote | bits, pieceToMove)
                 }

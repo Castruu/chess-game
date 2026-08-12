@@ -7,44 +7,65 @@ import scala.collection.mutable.ListBuffer
 
 case class Square(file: Int, rank: Int) {
   def ==(rhs: Square): Boolean = rhs.file == file && rhs.rank == rank;
+
   def +(rhs: Square): Square = Square(rhs.file + file, rhs.rank + rank);
+
   def -(rhs: Square): Square = Square(file - rhs.file, rank - rhs.rank);
 }
 
 case class Board(
-                  board: Vector[Int],
+                  board: Array[Int],
                 ) {
 
   def this() = {
     this(
-      Vector.from(getInitialBoardArray)
+      Array.from(getInitialBoardArray)
     )
   }
 
-  def makeMove(move: Move): Board = {
-    if(move.from == move.to) return this;
+  def makeMove(move: Move): Int = {
+    if (move.from == move.to) return -1
     val pieceToMove = getPiece(move.from);
-    var updatedBoard = updateWithPiece(move.from, Piece.None);
     move match {
-      case Promotion(_, _, promoteTo, _) => updatedBoard.updateWithPiece(move.to, promoteTo)
-      case Castle(from, to, right) =>
-        if(Piece.hasMoved(pieceToMove)) return this;
-        updatedBoard = updatedBoard.updateWithPiece(to , Piece.Moved | pieceToMove);
+      case Promotion(_, _, promoteTo, _) => updateWithPiece(move.to, promoteTo)
+      case Castle(_, to, right) =>
+        if (Piece.hasMoved(pieceToMove)) return pieceToMove
         val rookFile = if (right) 7 else 0;
         val rookRank = move.from / 8;
         val rookPos = rookFile + rookRank * 8;
         val rook = getPiece(rookPos)
-        if(Piece.hasMoved(rook)) return this;
-        updatedBoard = updatedBoard.updateWithPiece(move.to + (if (right) -1 else 1), Piece.Moved | rook);
-        updatedBoard.updateWithPiece(rookPos, Piece.None)
+        if (Piece.hasMoved(rook)) return pieceToMove
+        updateWithPiece(to, Piece.Moved | pieceToMove);
+        updateWithPiece(move.to + (if (right) -1 else 1), Piece.Moved | rook);
+        updateWithPiece(rookPos, Piece.None)
       case EnPassant(_, to, capturedPos, _) =>
-        updatedBoard = updatedBoard.updateWithPiece(capturedPos, Piece.None)
-        updatedBoard.updateWithPiece(to, Piece.Moved | pieceToMove)
-      case _ => updatedBoard.updateWithPiece(move.to, Piece.Moved | pieceToMove);
+        updateWithPiece(capturedPos, Piece.None)
+        updateWithPiece(to, Piece.Moved | pieceToMove)
+      case _ => updateWithPiece(move.to, Piece.Moved | pieceToMove);
     }
+    updateWithPiece(move.from, Piece.None);
+    pieceToMove
+  }
+
+  def unmakeMove(move: Move, pieceMoved: Int): Unit = {
+    move match {
+      case Castle(_, _, right) =>
+        val rookFile = if (right) 7 else 0;
+        val rookRank = move.from / 8;
+        val rookPos = rookFile + rookRank * 8;
+        val rook = getPiece(move.to + (if (right) -1 else 1))
+        updateWithPiece(move.to + (if (right) -1 else 1), Piece.None);
+        updateWithPiece(rookPos, rook & ~Piece.Moved)
+      case EnPassant(_, _, capturedPos, captured) =>
+        updateWithPiece(capturedPos, captured)
+      case _ =>
+    }
+    updateWithPiece(move.to, Piece.None)
+    updateWithPiece(move.from, pieceMoved);
   }
 
   def getPiece(coordinate: Int): Int = board(coordinate)
+
   def getPieceFromSquare(square: Square): Int = board(squareToBoardPosition(square))
 
   def isInBounds(position: Int): Boolean = {
@@ -57,13 +78,12 @@ case class Board(
   }
 
   def isPromotionRank(coordinates: Int, white: Boolean): Boolean = (white && coordinates >= 56) || (!white && coordinates <= 7)
+
   def isPromotionSquare(square: Square, white: Boolean): Boolean = (white && square.file == 7) || (!white && square.file == 0)
 
 
-  private def updateWithPiece(pos: Int, piece: Int): Board = {
-    copy(
-      board = board.updated(pos, piece)
-    )
+  private def updateWithPiece(pos: Int, piece: Int): Unit = {
+    board(pos) = piece
   }
 
 
@@ -83,28 +103,28 @@ object Board {
     val initBoard = Array.fill(64)(0);
     initBoard(0) = Piece.White | Piece.Rook
     initBoard(7) = Piece.White | Piece.Rook
-    initBoard(56) = Piece.Black | Piece.Rook
-    initBoard(63) = Piece.Black | Piece.Rook
+    initBoard(56) = Piece.Rook
+    initBoard(63) = Piece.Rook
 
     initBoard(1) = Piece.White | Piece.Knight
     initBoard(6) = Piece.White | Piece.Knight
-    initBoard(57) = Piece.Black | Piece.Knight
-    initBoard(62) = Piece.Black | Piece.Knight
+    initBoard(57) = Piece.Knight
+    initBoard(62) = Piece.Knight
 
     initBoard(2) = Piece.White | Piece.Bishop
     initBoard(5) = Piece.White | Piece.Bishop
-    initBoard(58) = Piece.Black | Piece.Bishop
-    initBoard(61) = Piece.Black | Piece.Bishop
+    initBoard(58) = Piece.Bishop
+    initBoard(61) = Piece.Bishop
 
     initBoard(3) = Piece.White | Piece.Queen
-    initBoard(59) = Piece.Black | Piece.Queen
+    initBoard(59) = Piece.Queen
 
     initBoard(4) = Piece.White | Piece.King
-    initBoard(60) = Piece.Black | Piece.King
+    initBoard(60) = Piece.King
 
     for (i <- 0 to 7) {
       initBoard(i + 8) = Piece.White | Piece.Pawn
-      initBoard(i + 48) = Piece.Black | Piece.Pawn
+      initBoard(i + 48) = Piece.Pawn
     }
 
     initBoard
@@ -112,8 +132,8 @@ object Board {
 
   private def computeSquareDistanceToEdge(): Map[Int, Vector[Int]] = {
     val distances: mutable.Map[Int, Vector[Int]] = mutable.Map();
-    for(file <- 0 until 8;
-        rank <- 0 until 8) {
+    for (file <- 0 until 8;
+         rank <- 0 until 8) {
       val pos = file + rank * 8;
 
       val distanceNorth = 7 - rank

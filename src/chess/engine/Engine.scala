@@ -1,7 +1,7 @@
 package chess.engine
 
 import chess.ChessState
-import chess.entities.{Board, Move, Piece, Promotion}
+import chess.entities.{Board, Capture, Move, Piece, Promotion}
 
 object Engine {
 
@@ -118,6 +118,11 @@ object Engine {
 
   def search(state: ChessState, depth: Int = 1, alpha: Int = Int.MinValue, beta: Int = Int.MaxValue): (Int, Option[Move]) = {
     val moves = state.generateLegalMoves().values.flatMap(_.toList).toList
+      .sortBy {
+        case Capture(from, _, captured) => -(pieceValue(Piece.getPieceBits(captured)) - pieceValue(Piece.getPieceBits(state.board.board(from))))
+        case _ => 0
+      }
+
     if(state.isCheckmate) {
       return if (state.whiteTurn) (Int.MinValue + 1, None) else (Int.MaxValue - 1, None)
     }
@@ -183,7 +188,7 @@ object Engine {
     }
   }
 
-  private def evaluatePosition(board: Vector[Int]): Int = {
+  private def evaluatePosition(board: Array[Int]): Int = {
     var value = 0;
     for ((piece, idx) <- board.zipWithIndex) {
       if (Piece.isValidPiece(piece)) {
