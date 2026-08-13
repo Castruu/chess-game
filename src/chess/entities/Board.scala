@@ -29,14 +29,14 @@ case class Board(
     move match {
       case Promotion(_, _, promoteTo, _) => updateWithPiece(move.to, promoteTo)
       case Castle(_, to, right) =>
-        if (Piece.hasMoved(pieceToMove)) return pieceToMove
-        val rookFile = if (right) 7 else 0;
-        val rookRank = move.from / 8;
-        val rookPos = rookFile + rookRank * 8;
+        if (Piece.hasMoved(pieceToMove)) return -1
+        val rookFile = if (right) 7 else 0
+        val rookRank = move.from / 8
+        val rookPos = rookFile + rookRank * 8
         val rook = getPiece(rookPos)
-        if (Piece.hasMoved(rook)) return pieceToMove
-        updateWithPiece(to, Piece.Moved | pieceToMove);
-        updateWithPiece(move.to + (if (right) -1 else 1), Piece.Moved | rook);
+        if (Piece.hasMoved(rook)) return -1
+        updateWithPiece(to, Piece.Moved | pieceToMove)
+        updateWithPiece(move.to + (if (right) -1 else 1), Piece.Moved | rook)
         updateWithPiece(rookPos, Piece.None)
       case EnPassant(_, to, capturedPos, _) =>
         updateWithPiece(capturedPos, Piece.None)
@@ -54,13 +54,18 @@ case class Board(
         val rookRank = move.from / 8;
         val rookPos = rookFile + rookRank * 8;
         val rook = getPiece(move.to + (if (right) -1 else 1))
-        updateWithPiece(move.to + (if (right) -1 else 1), Piece.None);
+        updateWithPiece(move.to + (if (right) -1 else 1), Piece.None)
         updateWithPiece(rookPos, rook & ~Piece.Moved)
       case EnPassant(_, _, capturedPos, captured) =>
         updateWithPiece(capturedPos, captured)
       case _ =>
     }
-    updateWithPiece(move.to, Piece.None)
+    val restoredTarget = move match {
+      case Capture(_, _, captured)      => captured
+      case Promotion(_, _, _, captured) => captured
+      case _                            => Piece.None
+    }
+    updateWithPiece(move.to, restoredTarget)
     updateWithPiece(move.from, pieceMoved);
   }
 

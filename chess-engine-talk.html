@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Engine That Beats Its Maker</title>
+
+<!-- ===========================================
+     FONTS — Fraunces (display serif), Instrument Sans (body), JetBrains Mono (code)
+     =========================================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   THEME — clean white + Atira blue.
+   Change these variables to retheme the whole deck.
+   =========================================== */
+:root {
+    --bg: #fcfcfb;                 /* page background */
+    --bg-soft: #f4f6f9;            /* soft panel background */
+    --ink: #0f1420;                /* near-black text */
+    --ink-soft: #5b6472;           /* secondary text */
+    --blue: #2563eb;               /* Atira accent blue */
+    --blue-deep: #1e40af;          /* darker blue for emphasis */
+    --blue-tint: #e8eefc;          /* pale blue wash */
+    --amber: #b45309;              /* contrast series (minimax / "the slow way") */
+    --line: #e3e7ee;               /* hairlines */
+
+    --font-display: 'Fraunces', serif;
+    --font-body: 'Instrument Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-normal: 0.7s;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ===========================================
+   VIEWPORT FITTING: MANDATORY BASE STYLES
+   =========================================== */
+html, body { height: 100%; overflow-x: hidden; }
+html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+
+.slide {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.slide-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-height: 100%;
+    overflow: hidden;
+    padding: var(--slide-padding);
+    max-width: min(94vw, 1180px);
+    margin: 0 auto;
+    width: 100%;
+}
+
+:root {
+    --title-size: clamp(1.5rem, 5vw, 4rem);
+    --h2-size: clamp(1.25rem, 3.2vw, 2.4rem);
+    --h3-size: clamp(1rem, 2.5vw, 1.75rem);
+    --body-size: clamp(0.75rem, 1.4vw, 1.08rem);
+    --small-size: clamp(0.65rem, 1vw, 0.875rem);
+    --code-size: clamp(0.6rem, 1.15vw, 0.92rem);
+    --slide-padding: clamp(1rem, 4vw, 3.5rem);
+    --content-gap: clamp(0.5rem, 2vw, 2rem);
+    --element-gap: clamp(0.25rem, 1vw, 1rem);
+}
+
+.card, .container, .content-box { max-width: min(90vw, 1000px); max-height: min(80vh, 700px); }
+.feature-list, .bullet-list { gap: clamp(0.4rem, 1vh, 1rem); }
+.feature-list li, .bullet-list li { font-size: var(--body-size); line-height: 1.4; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: clamp(0.5rem, 1.5vw, 1rem); }
+img, .image-container { max-width: 100%; max-height: min(50vh, 400px); object-fit: contain; }
+
+@media (max-height: 700px) {
+    :root {
+        --slide-padding: clamp(0.75rem, 3vw, 2rem);
+        --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+        --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+        --h2-size: clamp(1rem, 3vw, 1.75rem);
+    }
+}
+@media (max-height: 600px) {
+    :root {
+        --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+        --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+        --title-size: clamp(1.1rem, 4vw, 2rem);
+        --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+    }
+    .nav-dots, .keyboard-hint, .decorative { display: none; }
+}
+@media (max-height: 500px) {
+    :root {
+        --slide-padding: clamp(0.4rem, 2vw, 1rem);
+        --title-size: clamp(1rem, 3.5vw, 1.5rem);
+        --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
+        --body-size: clamp(0.65rem, 1vw, 0.85rem);
+    }
+}
+@media (max-width: 600px) {
+    :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); }
+    .grid { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+    html { scroll-behavior: auto; }
+}
+
+/* ===========================================
+   TYPOGRAPHY
+   =========================================== */
+h1, h2, .display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
+h1 { font-size: var(--title-size); line-height: 1.05; }
+h2 { font-size: var(--h2-size); line-height: 1.12; margin-bottom: var(--content-gap); }
+h2 .accent, h1 .accent { color: var(--blue); }
+p, li { font-size: var(--body-size); line-height: 1.5; color: var(--ink); }
+.muted { color: var(--ink-soft); }
+.kicker {
+    font-size: var(--small-size); font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--blue); margin-bottom: clamp(0.4rem, 1vh, 0.9rem);
+}
+code, .mono { font-family: var(--font-mono); }
+
+/* ===========================================
+   REVEAL ANIMATIONS (staggered, triggered by .visible)
+   =========================================== */
+.reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity var(--duration-normal) var(--ease-out-expo),
+                transform var(--duration-normal) var(--ease-out-expo);
+}
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+.slide.visible .reveal:nth-child(1) { transition-delay: 0.05s; }
+.slide.visible .reveal:nth-child(2) { transition-delay: 0.15s; }
+.slide.visible .reveal:nth-child(3) { transition-delay: 0.25s; }
+.slide.visible .reveal:nth-child(4) { transition-delay: 0.35s; }
+.slide.visible .reveal:nth-child(5) { transition-delay: 0.45s; }
+.slide.visible .reveal:nth-child(6) { transition-delay: 0.55s; }
+
+/* ===========================================
+   SHARED COMPONENTS
+   =========================================== */
+/* subtle chessboard wash used on title + closing slides */
+.board-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+        linear-gradient(45deg, var(--blue-tint) 25%, transparent 25%, transparent 75%, var(--blue-tint) 75%),
+        linear-gradient(45deg, var(--blue-tint) 25%, transparent 25%, transparent 75%, var(--blue-tint) 75%);
+    background-size: 90px 90px;
+    background-position: 0 0, 45px 45px;
+    opacity: 0.4;
+    -webkit-mask-image: radial-gradient(ellipse at 85% 15%, black 0%, transparent 62%);
+    mask-image: radial-gradient(ellipse at 85% 15%, black 0%, transparent 62%);
+    pointer-events: none;
+}
+.hairline-top { border-top: 1px solid var(--line); }
+
+/* stat tiles */
+.tile-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: clamp(0.5rem, 1.5vw, 1.25rem);
+}
+.tile {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: clamp(0.7rem, 1.8vw, 1.4rem);
+}
+.tile .num {
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 3.6vw, 2.9rem);
+    font-weight: 600; line-height: 1; color: var(--ink);
+}
+.tile .num sup { font-size: 0.5em; }
+.tile .lbl {
+    font-size: var(--small-size); color: var(--ink-soft);
+    margin-top: clamp(0.25rem, 0.7vh, 0.55rem); letter-spacing: 0.04em;
+}
+.tile.hot { background: var(--blue); border-color: var(--blue); }
+.tile.hot .num, .tile.hot .lbl { color: #fff; }
+.tile.hot .lbl { opacity: 0.85; }
+
+/* code panels */
+.code-panel {
+    background: #0f1420;
+    border-radius: 14px;
+    padding: clamp(0.7rem, 1.6vw, 1.3rem) clamp(0.85rem, 1.9vw, 1.5rem);
+    overflow: hidden;
+}
+.code-panel pre {
+    font-family: var(--font-mono);
+    font-size: var(--code-size);
+    line-height: 1.55;
+    color: #dbe4f3;
+    white-space: pre;
+    overflow-x: auto;
+}
+.code-panel .cm { color: #6b7a94; }          /* comment */
+.code-panel .kw { color: #7aa5ff; }          /* keyword */
+.code-panel .ty { color: #8ee3d0; }          /* type */
+.code-panel .st { color: #f4bf75; }          /* highlight / string */
+.code-title {
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    color: var(--ink-soft);
+    margin-bottom: clamp(0.3rem, 0.8vh, 0.6rem);
+}
+
+/* two-column layout */
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(0.8rem, 2.5vw, 2.4rem);
+    align-items: center;
+}
+
+/* bullet lists with blue markers */
+ul.marks { list-style: none; display: flex; flex-direction: column; gap: clamp(0.35rem, 1.2vh, 0.8rem); }
+ul.marks li { padding-left: 1.4em; position: relative; }
+ul.marks li::before {
+    content: '▸'; position: absolute; left: 0; color: var(--blue); font-weight: 700;
+}
+ul.marks li strong { font-weight: 600; }
+
+/* pipeline diagram */
+.pipeline { display: flex; align-items: stretch; gap: clamp(0.3rem, 0.9vw, 0.7rem); flex-wrap: wrap; }
+.pipe-box {
+    flex: 1 1 0; min-width: 110px;
+    background: #fff; border: 1.5px solid var(--line); border-radius: 12px;
+    padding: clamp(0.5rem, 1.3vw, 1rem) clamp(0.4rem, 1vw, 0.8rem);
+    text-align: center;
+}
+.pipe-box.core { border-color: var(--blue); background: var(--blue-tint); }
+.pipe-box .t { font-weight: 700; font-size: var(--body-size); }
+.pipe-box .d { font-size: var(--small-size); color: var(--ink-soft); margin-top: 0.2rem; }
+.pipe-arrow { align-self: center; color: var(--blue); font-size: var(--h3-size); font-weight: 700; }
+
+/* chips */
+.chips { display: flex; flex-wrap: wrap; gap: clamp(0.3rem, 0.8vw, 0.6rem); }
+.chip {
+    font-family: var(--font-mono); font-size: var(--small-size);
+    background: var(--bg-soft); border: 1px solid var(--line);
+    border-radius: 999px; padding: 0.28em 0.85em; color: var(--ink-soft);
+}
+
+/* heatmap + bitboard grids */
+.hm-grid {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+    width: min(38vh, 340px); aspect-ratio: 1;
+}
+.hm-grid .c {
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: clamp(0.42rem, 0.85vw, 0.68rem);
+    border-radius: 3px; color: var(--ink);
+}
+.bb-grid {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+    width: min(24vh, 200px); aspect-ratio: 1;
+}
+.bb-grid .c { border-radius: 3px; background: var(--bg-soft); border: 1px solid var(--line); }
+.bb-grid .on { background: var(--blue); border-color: var(--blue); }
+
+/* data tables */
+table.data {
+    border-collapse: collapse; width: 100%;
+    font-size: var(--body-size);
+}
+table.data th {
+    text-align: right; font-size: var(--small-size); color: var(--ink-soft);
+    font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 0.45em 0.9em; border-bottom: 1.5px solid var(--line);
+}
+table.data td {
+    text-align: right; font-family: var(--font-mono);
+    padding: clamp(0.25em, 0.9vh, 0.55em) 0.9em; border-bottom: 1px solid var(--line);
+}
+table.data tr.hl td { background: var(--blue-tint); font-weight: 700; color: var(--blue-deep); }
+table.data td.ok { color: var(--blue); }
+
+/* SVG charts */
+.chart-svg { width: 100%; height: auto; display: block; }
+.chart-svg text { font-family: var(--font-body); }
+.chart-svg .gridline { stroke: var(--line); stroke-width: 1; }
+.chart-svg .axis-label { fill: var(--ink-soft); font-size: 12px; }
+
+/* staged diagram animation (minimax / alpha-beta trees).
+   Elements with .a fade IN at their inline animation-delay; elements with
+   .dim fade OUT (pruned branches). Both run once the svg gets .play —
+   added when the slide scrolls into view, and re-added on click to replay. */
+.mm { cursor: pointer; }
+.mm .a { opacity: 0; }
+.mm.play .a { animation: mmIn 0.45s var(--ease-out-expo) forwards; }
+.mm.play .dim { animation: mmDim 0.5s ease forwards; }
+@keyframes mmIn { to { opacity: 1; } }
+@keyframes mmDim { to { opacity: 0.15; } }
+@media (prefers-reduced-motion: reduce) {
+    .mm .a, .mm .dim { animation-delay: 0s !important; }
+}
+
+/* big quote / closing */
+.hero-line {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 4.6vw, 3.6rem);
+    font-weight: 600; line-height: 1.12; letter-spacing: -0.01em;
+}
+
+/* ===========================================
+   CHROME: progress bar, nav dots, slide counter
+   =========================================== */
+.progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0;
+    background: var(--blue); z-index: 1000; transition: width 0.2s ease;
+}
+.nav-dots {
+    position: fixed; right: clamp(8px, 1.5vw, 20px); top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 9px; z-index: 1000;
+}
+.nav-dots button {
+    width: 8px; height: 8px; border-radius: 50%; border: none; cursor: pointer;
+    background: #c9d2e0; transition: all 0.25s ease; padding: 0;
+}
+.nav-dots button.active { background: var(--blue); transform: scale(1.45); }
+.slide-counter {
+    position: fixed; bottom: 14px; right: 18px; z-index: 1000;
+    font-family: var(--font-mono); font-size: var(--small-size); color: var(--ink-soft);
+}
+.keyboard-hint {
+    position: fixed; bottom: 14px; left: 18px; z-index: 1000;
+    font-size: var(--small-size); color: var(--ink-soft); opacity: 0.7;
+}
+
+/* ===========================================
+   INLINE EDITING (hover top-left corner or press E)
+   =========================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 14px; left: 14px; z-index: 10001;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 7px 11px; cursor: pointer; font-size: 15px;
+    box-shadow: 0 4px 14px rgba(15, 20, 32, 0.1);
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--blue); }
+body.editing [contenteditable="true"] { outline: 1.5px dashed var(--blue); outline-offset: 3px; border-radius: 2px; }
+.edit-banner {
+    position: fixed; top: 14px; left: 60px; z-index: 10001;
+    background: var(--blue); color: #fff; border-radius: 10px;
+    padding: 7px 14px; font-size: var(--small-size);
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+body.editing .edit-banner { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"></div>
+<nav class="nav-dots" aria-label="Slide navigation"></nav>
+<div class="slide-counter"></div>
+<div class="keyboard-hint">← → to navigate</div>
+
+<!-- Inline editing controls -->
+<div class="edit-hotzone" aria-hidden="true"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">✏️</button>
+<div class="edit-banner">Edit mode — click text to edit · Ctrl+S to export · E to exit</div>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 1 · TITLE
+     Speaker notes: Open cold. "I've played chess for most of my
+     life. Tonight I want to tell you how I built the thing
+     that beats me." Pause on the title, then names.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide board-bg">
+    <div class="slide-content" style="align-items: flex-start;">
+        <div class="kicker reveal">A TALK ABOUT Chess</div>
+        <h1 class="reveal" style="max-width: 11em;">The engine that beats <span class="accent">its maker</span></h1>
+        <p class="reveal muted" style="margin-top: clamp(0.8rem, 2vh, 1.5rem); font-size: var(--h3-size); font-family: var(--font-display); font-weight: 300;">
+            Building a chess engine from scratch in Scala
+        </p>
+        <p class="reveal muted" style="margin-top: clamp(1.2rem, 4vh, 2.6rem);">
+            Vitor Fernandez
+        </p>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 2 · THE PLAYER
+     Speaker notes: Establish credibility + the personal stake.
+     "1627 FIDE — decent club player. Good enough to know exactly
+     how it feels to lose to a machine." The last tile is the
+     punchline — let it land.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">First, why me</div>
+        <h2 class="reveal">I've been losing to computers<br>my <span class="accent">whole life</span></h2>
+        <div class="tile-row reveal" style="margin-bottom: var(--content-gap);">
+            <div class="tile"><div class="num">1627</div><div class="lbl">FIDE standard · 🇧🇷 Brazil</div></div>
+            <div class="tile"><div class="num">1392</div><div class="lbl">chess.com rapid</div></div>
+            <div class="tile"><div class="num">1366</div><div class="lbl">chess.com blitz</div></div>
+            <div class="tile"><div class="num">40</div><div class="lbl">puzzle rush best</div></div>
+        </div>
+        <p class="reveal" style="font-family: var(--font-display); font-size: var(--h3-size); font-weight: 600;">
+            So I stopped losing to other people's chess programs…<br>
+            <span class="accent" style="color: var(--blue);">and built my own to lose to.</span>
+        </p>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 3 · WHY CHESS IS HARD
+     Speaker notes: The scale problem motivates EVERYTHING in
+     this talk. Every technique later is a weapon against this
+     number. "There are more chess games than atoms in the
+     universe. You don't solve chess — you outsearch a human."
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">The problem</div>
+        <h2 class="reveal">You cannot brute-force chess</h2>
+        <div class="tile-row reveal" style="margin-bottom: var(--content-gap);">
+            <div class="tile"><div class="num">20</div><div class="lbl">legal first moves</div></div>
+            <div class="tile"><div class="num">~35</div><div class="lbl">avg. moves per position</div></div>
+            <div class="tile hot"><div class="num">10<sup>120</sup></div><div class="lbl">game-tree size (Shannon)</div></div>
+            <div class="tile"><div class="num">10<sup>80</sup></div><div class="lbl">atoms in the universe</div></div>
+        </div>
+        <ul class="marks">
+            <li class="reveal">Chess will <strong>never</strong> be solved by enumeration — the tree outgrows physics.</li>
+            <li class="reveal">An engine's job is not to solve chess. It's to <strong>search deeper and evaluate better than you</strong> in the seconds it has.</li>
+            <li class="reveal">Everything in this talk is a weapon against that exponent.</li>
+        </ul>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 4 · THE PROJECT
+     Speaker notes: Ground it. School project that outgrew the
+     assignment. No chess libraries — every rule hand-built.
+     Walk the pipeline left to right; the rest of the talk
+     follows this same order.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">The project</div>
+        <h2 class="reveal">A school project that refused to stay small</h2>
+        <div class="pipeline reveal" style="margin-bottom: var(--content-gap);">
+            <div class="pipe-box"><div class="t">UI</div><div class="d">Processing, drag &amp; drop</div></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-box"><div class="t">Game state</div><div class="d">rules, legality, history</div></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-box core"><div class="t">Move generator</div><div class="d">every legal move</div></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-box core"><div class="t">Search</div><div class="d">minimax + α–β</div></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-box core"><div class="t">Evaluation</div><div class="d">who's winning?</div></div>
+        </div>
+        <p class="reveal muted">Every rule of chess (castling, en passant, promotion, checkmate) is implemented.</p>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 5 · REPRESENTATION
+     Speaker notes: "There is no Piece class in this engine."
+     A piece is an Int: 3 bits for type, 1 bit color, 1 bit
+     moved-flag. Moves are a sealed ADT — the compiler forces
+     every special case to be handled everywhere.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">Representation</div>
+        <h2 class="reveal">There is no <code class="mono" style="font-size: 0.85em;">Piece</code> class</h2>
+        <div class="two-col">
+            <div class="reveal">
+                <div class="code-title">Piece.scala — a piece is 5 bits of an Int</div>
+                <div class="code-panel"><pre><span class="kw">val</span> Pawn = <span class="st">1</span>; <span class="kw">val</span> Knight = <span class="st">3</span>; <span class="kw">val</span> Rook = <span class="st">4</span>
+<span class="kw">val</span> Queen = <span class="st">5</span>; <span class="kw">val</span> King = <span class="st">6</span>
+<span class="kw">val</span> White = <span class="st">8</span>; <span class="kw">val</span> Moved = <span class="st">16</span>   <span class="cm">// flags</span>
+
+<span class="kw">def</span> isWhite(p: <span class="ty">Int</span>)  = (p &amp; White) == White
+<span class="kw">def</span> pieceBits(p: <span class="ty">Int</span>) = p &amp; <span class="st">7</span>
+
+<span class="cm">// board = Array[Int](64) — that's it</span></pre></div>
+            </div>
+            <div class="reveal">
+                <div class="code-title">Move.scala — every move is a sealed ADT</div>
+                <div class="code-panel"><pre><span class="kw">sealed trait</span> <span class="ty">Move</span> { <span class="kw">def</span> from: <span class="ty">Int</span>; <span class="kw">def</span> to: <span class="ty">Int</span> }
+
+<span class="kw">case class</span> <span class="ty">NormalMove</span>(from, to)
+<span class="kw">case class</span> <span class="ty">Capture</span>(from, to, captured)
+<span class="kw">case class</span> <span class="ty">Castle</span>(from, to, right)
+<span class="kw">case class</span> <span class="ty">EnPassant</span>(from, to, capPos, cap)
+<span class="kw">case class</span> <span class="ty">Promotion</span>(from, to, promoteTo, cap)</pre></div>
+            </div>
+        </div>
+        <p class="reveal muted" style="margin-top: var(--content-gap);">
+            One pattern match drives making moves, unmaking them, ordering them, and drawing them — the compiler guarantees no special case is ever forgotten.
+        </p>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 6 · MOVE GENERATION
+     Speaker notes: Sliders walk precomputed rays; knights/kings
+     jump offsets. The fun war stories live here: en passant is
+     reconstructed from move history (no hidden state), castling
+     must check the king never PASSES THROUGH check.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">Move generation</div>
+        <h2 class="reveal">Where all the chess rules go to fight you</h2>
+        <div class="two-col">
+            <ul class="marks">
+                <li class="reveal"><strong>Sliders</strong> (rook, bishop, queen) walk 8 direction rays — with a precomputed <em>distance-to-edge</em> table per square, so rays never fall off the board.</li>
+                <li class="reveal"><strong>Leapers</strong> (knight, king) use fixed offsets, bounds-checked in file/rank space to kill wrap-around bugs.</li>
+                <li class="reveal"><strong>En passant</strong> is reconstructed from move history — no hidden state to keep in sync.</li>
+                <li class="reveal"><strong>Legality</strong>: play each candidate, ask "is my king attacked?", undo. Castling additionally checks every square the king <em>travels through</em>.</li>
+            </ul>
+            <div class="reveal" style="display: flex; justify-content: center;">
+                <!-- Rook-rays mini board: rook on d4, rays highlighted -->
+                <svg viewBox="0 0 176 176" style="width: min(34vh, 300px);" role="img" aria-label="Rook on d4 with its rays highlighted">
+                    <g id="rookboard"></g>
+                    <text x="76" y="106" font-size="17" text-anchor="middle">♜</text>
+                </svg>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 7 · MINIMAX
+     Speaker notes: "The core idea is 80 years old and it's
+     beautiful: assume your opponent plays THEIR best reply to
+     your best move." Walk the tree bottom-up: leaves are
+     evaluations, MIN rows pick low, MAX rows pick high.
+     Then the bad news: 35^d.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">Search, part 1</div>
+        <h2 class="reveal">Minimax — assume your opponent is <span class="accent">perfect</span></h2>
+        <div class="two-col">
+            <div class="reveal" style="display:flex; justify-content:center;">
+                <!-- Animated: leaves appear, each MIN picks its lowest leaf, MAX picks the best MIN.
+                     Inline animation-delay = position on the timeline. Click to replay. -->
+                <svg class="chart-svg mm" viewBox="0 0 460 300" style="max-width: 480px;" role="img" aria-label="Animated minimax game tree: each MIN node picks its lowest leaf, then MAX picks the highest MIN">
+                    <!-- static structure: edges -->
+                    <g stroke="#c9d2e0" stroke-width="2" fill="none">
+                        <path d="M230 50 L90 125"/><path d="M230 50 L230 125"/><path d="M230 50 L370 125"/>
+                        <path d="M90 125 L45 205"/><path d="M90 125 L90 205"/><path d="M90 125 L135 205"/>
+                        <path d="M230 125 L185 205"/><path d="M230 125 L230 205"/><path d="M230 125 L275 205"/>
+                        <path d="M370 125 L325 205"/><path d="M370 125 L370 205"/><path d="M370 125 L415 205"/>
+                    </g>
+                    <!-- animated choice edges: each MIN's pick (amber), then MAX's pick (blue) -->
+                    <g fill="none">
+                        <path class="a" style="animation-delay:1.4s" d="M90 125 L90 205" stroke="#b45309" stroke-width="3"/>
+                        <path class="a" style="animation-delay:2.7s" d="M230 125 L185 205" stroke="#b45309" stroke-width="3"/>
+                        <path class="a" style="animation-delay:4.0s" d="M370 125 L325 205" stroke="#b45309" stroke-width="3"/>
+                        <path class="a" style="animation-delay:5.3s" d="M230 50 L230 125" stroke="#2563eb" stroke-width="3.5"/>
+                    </g>
+                    <!-- MAX root -->
+                    <circle cx="230" cy="50" r="20" fill="#2563eb"/>
+                    <text class="a" style="animation-delay:5.8s" x="230" y="55" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">+1</text>
+                    <!-- MIN level: values appear as each node decides -->
+                    <g>
+                        <circle cx="90" cy="125" r="17" fill="#fff" stroke="#b45309" stroke-width="2.5"/>
+                        <text class="a" style="animation-delay:1.9s" x="90" y="130" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">−4</text>
+                        <circle cx="230" cy="125" r="17" fill="#fff" stroke="#b45309" stroke-width="2.5"/>
+                        <text class="a" style="animation-delay:3.2s" x="230" y="130" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">+1</text>
+                        <circle cx="370" cy="125" r="17" fill="#fff" stroke="#b45309" stroke-width="2.5"/>
+                        <text class="a" style="animation-delay:4.5s" x="370" y="130" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">−2</text>
+                    </g>
+                    <!-- leaves: evaluations pop in first, left to right -->
+                    <g font-size="11" font-weight="600">
+                        <g fill="#f4f6f9" stroke="#c9d2e0"><rect x="31" y="205" width="28" height="22" rx="5"/><rect x="76" y="205" width="28" height="22" rx="5"/><rect x="121" y="205" width="28" height="22" rx="5"/><rect x="171" y="205" width="28" height="22" rx="5"/><rect x="216" y="205" width="28" height="22" rx="5"/><rect x="261" y="205" width="28" height="22" rx="5"/><rect x="311" y="205" width="28" height="22" rx="5"/><rect x="356" y="205" width="28" height="22" rx="5"/><rect x="401" y="205" width="28" height="22" rx="5"/></g>
+                        <g fill="#0f1420" text-anchor="middle">
+                            <text class="a" style="animation-delay:0.30s" x="45" y="220">+3</text>
+                            <text class="a" style="animation-delay:0.40s" x="90" y="220">−4</text>
+                            <text class="a" style="animation-delay:0.50s" x="135" y="220">+2</text>
+                            <text class="a" style="animation-delay:0.60s" x="185" y="220">+1</text>
+                            <text class="a" style="animation-delay:0.70s" x="230" y="220">+5</text>
+                            <text class="a" style="animation-delay:0.80s" x="275" y="220">+8</text>
+                            <text class="a" style="animation-delay:0.90s" x="325" y="220">−2</text>
+                            <text class="a" style="animation-delay:1.00s" x="370" y="220">+6</text>
+                            <text class="a" style="animation-delay:1.10s" x="415" y="220">0</text>
+                        </g>
+                    </g>
+                    <!-- level labels -->
+                    <g font-size="11" fill="#5b6472" font-weight="600">
+                        <text x="6" y="54">MAX (me)</text>
+                        <text x="6" y="129">MIN (you)</text>
+                        <text x="6" y="250">evaluate</text>
+                    </g>
+                    <text x="230" y="285" text-anchor="middle" font-size="12" fill="#5b6472">MIN picks my worst, MAX picks my best &nbsp;·&nbsp; ↻ click to replay</text>
+                </svg>
+            </div>
+            <div>
+                <ul class="marks">
+                    <li class="reveal">Recurse to depth <em>d</em>, evaluate the leaves, back the values up: <strong>MAX picks high, MIN picks low</strong>.</li>
+                    <li class="reveal">Guaranteed best move — <em>against perfect play</em>.</li>
+                    <li class="reveal">The catch: cost is <strong>O(b<sup>d</sup>)</strong>. At depth 6 that's <span class="mono" style="color: var(--amber); font-weight:700;">35⁶ ≈ 1.8 billion</span> positions. Per move.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 8 · ALPHA-BETA
+     Speaker notes: THE aha moment of the talk. The animation
+     plays the search in move order: best subtree first (α rises
+     to +1), then subtrees 2 and 3 each die on their FIRST leaf
+     (−4 ≤ α, −2 ≤ α) — the ? leaves are never generated, and
+     the answer is IDENTICAL. Click the diagram to replay while
+     talking. Land the closing bullet: pruning only bites
+     because the strongest line was searched first.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">Search, part 2</div>
+        <h2 class="reveal">Alpha–beta: <span class="accent">stop reading refuted lines</span></h2>
+        <div class="two-col">
+            <div class="reveal" style="display:flex; justify-content:center;">
+                <!-- Animated search in move order: best subtree first raises α to +1,
+                     then each later subtree dies on its FIRST leaf (−4 ≤ α, −2 ≤ α).
+                     Note: the leftmost subtree is always fully searched — alpha-beta
+                     can never prune there. Click to replay. -->
+                <svg class="chart-svg mm" viewBox="0 0 460 300" style="max-width: 480px;" role="img" aria-label="Animated alpha-beta search: the best subtree is searched first, later subtrees are cut off after one leaf each">
+                    <!-- static structure: searched edges -->
+                    <g stroke="#c9d2e0" stroke-width="2" fill="none">
+                        <path d="M230 50 L90 125"/><path d="M230 50 L230 125"/><path d="M230 50 L370 125"/>
+                        <path d="M90 125 L45 205"/><path d="M90 125 L90 205"/><path d="M90 125 L135 205"/>
+                        <path d="M230 125 L185 205"/>
+                        <path d="M370 125 L325 205"/>
+                    </g>
+                    <!-- edges that get pruned: fade to 15% at their cutoff moment -->
+                    <g stroke="#c9d2e0" stroke-width="2" fill="none">
+                        <path class="dim" style="animation-delay:3.9s" d="M230 125 L230 205"/>
+                        <path class="dim" style="animation-delay:3.9s" d="M230 125 L275 205"/>
+                        <path class="dim" style="animation-delay:5.9s" d="M370 125 L370 205"/>
+                        <path class="dim" style="animation-delay:5.9s" d="M370 125 L415 205"/>
+                    </g>
+                    <!-- animated choice edges -->
+                    <g fill="none">
+                        <path class="a" style="animation-delay:1.3s" d="M90 125 L45 205" stroke="#b45309" stroke-width="3"/>
+                        <path class="a" style="animation-delay:6.6s" d="M230 50 L90 125" stroke="#2563eb" stroke-width="3.5"/>
+                    </g>
+                    <!-- α tracker beside the root -->
+                    <text class="dim" style="animation-delay:2.1s" x="262" y="42" font-size="12" fill="#5b6472" font-weight="700">α = −∞</text>
+                    <text class="a" style="animation-delay:2.1s" x="262" y="60" font-size="12" fill="#2563eb" font-weight="700">α = +1</text>
+                    <!-- MAX root -->
+                    <circle cx="230" cy="50" r="20" fill="#2563eb"/>
+                    <text class="a" style="animation-delay:7.0s" x="230" y="55" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">+1</text>
+                    <!-- MIN level -->
+                    <g>
+                        <circle cx="90" cy="125" r="17" fill="#fff" stroke="#b45309" stroke-width="2.5"/>
+                        <text class="a" style="animation-delay:1.7s" x="90" y="130" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">+1</text>
+                        <circle cx="230" cy="125" r="17" fill="#fff" stroke="#b45309" stroke-width="2.5"/>
+                        <text class="a" style="animation-delay:3.4s" x="230" y="130" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700">≤−4</text>
+                        <circle cx="370" cy="125" r="17" fill="#fff" stroke="#b45309" stroke-width="2.5"/>
+                        <text class="a" style="animation-delay:5.4s" x="370" y="130" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700">≤−2</text>
+                    </g>
+                    <!-- leaves: subtree 1 fully searched; subtrees 2 & 3 see ONE leaf, rest stay "?" -->
+                    <g font-size="11" font-weight="600">
+                        <g fill="#f4f6f9" stroke="#c9d2e0"><rect x="31" y="205" width="28" height="22" rx="5"/><rect x="76" y="205" width="28" height="22" rx="5"/><rect x="121" y="205" width="28" height="22" rx="5"/><rect x="171" y="205" width="28" height="22" rx="5"/><rect x="311" y="205" width="28" height="22" rx="5"/></g>
+                        <g fill="#f4f6f9" stroke="#c9d2e0">
+                            <rect class="dim" style="animation-delay:3.9s" x="216" y="205" width="28" height="22" rx="5"/>
+                            <rect class="dim" style="animation-delay:3.9s" x="261" y="205" width="28" height="22" rx="5"/>
+                            <rect class="dim" style="animation-delay:5.9s" x="356" y="205" width="28" height="22" rx="5"/>
+                            <rect class="dim" style="animation-delay:5.9s" x="401" y="205" width="28" height="22" rx="5"/>
+                        </g>
+                        <g fill="#0f1420" text-anchor="middle">
+                            <text class="a" style="animation-delay:0.30s" x="45" y="220">+1</text>
+                            <text class="a" style="animation-delay:0.50s" x="90" y="220">+5</text>
+                            <text class="a" style="animation-delay:0.70s" x="135" y="220">+8</text>
+                            <text class="a" style="animation-delay:2.9s" x="185" y="220">−4</text>
+                            <text class="a" style="animation-delay:4.9s" x="325" y="220">−2</text>
+                        </g>
+                        <g fill="#5b6472" text-anchor="middle">
+                            <text class="dim" style="animation-delay:3.9s" x="230" y="220">?</text>
+                            <text class="dim" style="animation-delay:3.9s" x="275" y="220">?</text>
+                            <text class="dim" style="animation-delay:5.9s" x="370" y="220">?</text>
+                            <text class="dim" style="animation-delay:5.9s" x="415" y="220">?</text>
+                        </g>
+                    </g>
+                    <!-- cutoff markers -->
+                    <g fill="#b45309" font-size="13" font-weight="700" text-anchor="middle">
+                        <text class="a" style="animation-delay:3.9s" x="253" y="172">✂</text>
+                        <text class="a" style="animation-delay:5.9s" x="393" y="172">✂</text>
+                    </g>
+                    <text x="230" y="285" text-anchor="middle" font-size="12" fill="#5b6472">same answer — ✂ branches never searched &nbsp;·&nbsp; ↻ click to replay</text>
+                </svg>
+            </div>
+            <div>
+                <ul class="marks">
+                    <li class="reveal"><strong>α</strong> = the best score I can already <strong>force</strong> — it rides along with every recursive call. (β is the same thing for my opponent.)</li>
+                    <li class="reveal">Subtree 2's first reply is <span class="mono" style="color:var(--amber); font-weight:700;">−4 ≤ α</span> — nothing in there can beat what I already have, so its remaining moves are <strong>never even generated</strong>.</li>
+                    <li class="reveal">The leftmost subtree is always read in full — pruning power comes from searching the <strong>strongest line first</strong>. That's not luck; that's move ordering.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 8b · THE SEARCH, IN CODE
+     Speaker notes: "Everything from the last two slides is
+     this one function." Walk it top to bottom: ① sort before
+     you search — pruning power lives or dies here; ② the three
+     ways recursion bottoms out; ③ α only ever rises; ④ the
+     cutoff line — one comparison kills the rest of the list.
+     Mention the real one is Engine.scala:119-164 and has a
+     mirrored min-branch for black.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">Search, part 3</div>
+        <h2 class="reveal">The whole engine brain fits on <span class="accent">one screen</span></h2>
+        <div class="two-col" style="grid-template-columns: 1.45fr 1fr; align-items: center;">
+            <div class="reveal">
+                <div class="code-title">Engine.scala — trimmed; black's branch mirrors this with min( )</div>
+                <div class="code-panel"><pre style="font-size: clamp(0.52rem, 0.98vw, 0.8rem);"><span class="kw">def</span> search(state: <span class="ty">ChessState</span>, depth: <span class="ty">Int</span>,
+           alpha: <span class="ty">Int</span>, beta: <span class="ty">Int</span>): (<span class="ty">Int</span>, <span class="ty">Option</span>[<span class="ty">Move</span>]) = {
+
+  <span class="kw">val</span> moves = state.legalMoves.values.flatten.toList
+    .sortBy {                            <span class="cm">// ① MVV-LVA: juiciest captures first</span>
+      <span class="kw">case</span> <span class="ty">Capture</span>(from, _, victim) =&gt;
+        pieceValue(attacker(from)) - pieceValue(victim)
+      <span class="kw">case</span> _ =&gt; <span class="st">0</span>
+    }
+
+  <span class="kw">if</span> (state.isCheckmate) <span class="kw">return</span> (-<span class="st">MATE</span>, <span class="ty">None</span>)         <span class="cm">// ② terminal cases:</span>
+  <span class="kw">if</span> (state.isStalemate) <span class="kw">return</span> (<span class="st">0</span>, <span class="ty">None</span>)             <span class="cm">//    hand back a number</span>
+  <span class="kw">if</span> (depth == <span class="st">0</span>) <span class="kw">return</span> (evaluate(state.board), <span class="ty">None</span>)
+
+  <span class="kw">var</span> best = <span class="ty">Int</span>.MinValue
+  <span class="kw">var</span> bestMove: <span class="ty">Option</span>[<span class="ty">Move</span>] = <span class="ty">None</span>
+  <span class="kw">var</span> a = alpha                          <span class="cm">// ③ my guaranteed floor</span>
+
+  <span class="kw">for</span> (move &lt;- moves) {
+    <span class="kw">val</span> eval = search(state.play(move), depth - <span class="st">1</span>, a, beta)._1
+    <span class="kw">if</span> (eval &gt; best) { best = eval; bestMove = <span class="ty">Some</span>(move) }
+    a = math.max(a, eval)
+    <span class="kw">if</span> (beta &lt;= a) <span class="kw">return</span> (best, bestMove) <span class="cm">// ④ cutoff ✂ — skip the rest</span>
+  }
+  (best, bestMove)
+}</pre></div>
+            </div>
+            <ul class="marks">
+                <li class="reveal">① <strong>Order before you search.</strong> One <span class="mono">sortBy</span> is the difference between O(b<sup>d</sup>) and O(b<sup>d/2</sup>) — the cheapest speedup in the engine.</li>
+                <li class="reveal">② <strong>Three ways to bottom out</strong> — mate, stalemate, or out of depth. Someone has to say a number.</li>
+                <li class="reveal">③ <strong>α is a ratchet.</strong> It only rises, carrying "the best I can already force" down every branch.</li>
+                <li class="reveal">④ <strong>The cutoff.</strong> One integer comparison discards every remaining move in the list.</li>
+                <li class="reveal muted">The real one lives at <span class="mono">Engine.scala:119-164</span> — same shape, plus the mirrored min-branch for black.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 9 · THE PAYOFF CHART
+     Speaker notes: Log scale — every gridline is 10×. The gap
+     at depth 6 is ~21,000×. And the kicker: pruning only pays
+     if you search GOOD moves first → MVV-LVA. "Sorting a list
+     is worth more than a faster CPU."
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">The payoff</div>
+        <h2 class="reveal">Positions searched, by depth <span class="muted" style="font-size: 0.55em; font-weight: 400;">(log scale — every gridline is 10×)</span></h2>
+        <div class="reveal">
+            <svg class="chart-svg" viewBox="0 0 760 430" style="max-height: 56vh;" role="img" aria-label="Line chart comparing minimax and alpha-beta node counts by depth on a log scale">
+                <!-- gridlines: one per decade -->
+                <g class="gridline">
+                    <line x1="70" y1="380" x2="690" y2="380"/><line x1="70" y1="340" x2="690" y2="340"/>
+                    <line x1="70" y1="300" x2="690" y2="300"/><line x1="70" y1="260" x2="690" y2="260"/>
+                    <line x1="70" y1="220" x2="690" y2="220"/><line x1="70" y1="180" x2="690" y2="180"/>
+                    <line x1="70" y1="140" x2="690" y2="140"/><line x1="70" y1="100" x2="690" y2="100"/>
+                    <line x1="70" y1="60" x2="690" y2="60"/><line x1="70" y1="20" x2="690" y2="20"/>
+                </g>
+                <g class="axis-label" text-anchor="end">
+                    <text x="62" y="384">10¹</text><text x="62" y="304">10³</text>
+                    <text x="62" y="224">10⁵</text><text x="62" y="144">10⁷</text>
+                    <text x="62" y="64">10⁹</text>
+                </g>
+                <g class="axis-label" text-anchor="middle">
+                    <text x="70" y="408">1</text><text x="194" y="408">2</text><text x="318" y="408">3</text>
+                    <text x="442" y="408">4</text><text x="566" y="408">5</text><text x="690" y="408">6</text>
+                    <text x="380" y="428" font-weight="600">search depth (plies)</text>
+                </g>
+                <!-- minimax series (amber) : 35^d -->
+                <polyline points="70,358 194,296 318,235 442,173 566,111 690,50" fill="none" stroke="#b45309" stroke-width="2.5"/>
+                <g fill="#b45309">
+                    <circle cx="70" cy="358" r="4.5"><title>depth 1 · 35 positions</title></circle>
+                    <circle cx="194" cy="296" r="4.5"><title>depth 2 · 1,225 positions</title></circle>
+                    <circle cx="318" cy="235" r="4.5"><title>depth 3 · 42,875 positions</title></circle>
+                    <circle cx="442" cy="173" r="4.5"><title>depth 4 · 1.5 million positions</title></circle>
+                    <circle cx="566" cy="111" r="4.5"><title>depth 5 · 52.5 million positions</title></circle>
+                    <circle cx="690" cy="50" r="4.5"><title>depth 6 · 1.84 billion positions</title></circle>
+                </g>
+                <!-- alpha-beta series (blue) : ~b^(d/2), perfect ordering -->
+                <polyline points="70,358 194,346 318,296 442,284 566,234 690,223" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+                <g fill="#2563eb">
+                    <circle cx="70" cy="358" r="4.5"><title>depth 1 · 35 positions</title></circle>
+                    <circle cx="194" cy="346" r="4.5"><title>depth 2 · 69 positions</title></circle>
+                    <circle cx="318" cy="296" r="4.5"><title>depth 3 · ~1,300 positions</title></circle>
+                    <circle cx="442" cy="284" r="4.5"><title>depth 4 · ~2,400 positions</title></circle>
+                    <circle cx="566" cy="234" r="4.5"><title>depth 5 · ~44,000 positions</title></circle>
+                    <circle cx="690" cy="223" r="4.5"><title>depth 6 · ~86,000 positions</title></circle>
+                </g>
+                <!-- direct labels at line ends + gap annotation -->
+                <text x="700" y="54" font-size="14" font-weight="700" fill="#b45309">minimax · 1.8 B</text>
+                <text x="700" y="227" font-size="14" font-weight="700" fill="#2563eb">α–β · 86 K</text>
+                <line x1="690" y1="62" x2="690" y2="211" stroke="#5b6472" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <text x="676" y="140" font-size="15" font-weight="700" fill="#0f1420" text-anchor="end">~21,000× fewer</text>
+            </svg>
+        </div>
+        <p class="reveal muted">The fine print: pruning is only this good if strong moves are searched <strong style="color: var(--ink);">first</strong> — so captures get ordered by <em>most valuable victim, least valuable attacker</em>. Best case O(b<sup>d/2</sup>): <strong style="color: var(--blue);">double the depth, same budget.</strong></p>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 10 · MAKE / UNMAKE
+     Speaker notes: Confession slide — "I'm a functional
+     programmer and v1 was pure: copy the board every move.
+     The profiler disagreed." Millions of nodes per search →
+     mutate, recurse, undo. The returned Int is the undo token.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">Engineering for speed</div>
+        <h2 class="reveal">Make / unmake — where I gave up <span class="accent">purity</span></h2>
+        <div class="two-col">
+            <div>
+                <ul class="marks">
+                    <li class="reveal"><strong>v1 was purely functional</strong>: immutable board, copy on every move. Beautiful. Millions of copies per search.</li>
+                    <li class="reveal"><strong>v2 mutates</strong>: play the move on <em>one</em> board, recurse, then undo it on the way back up.</li>
+                    <li class="reveal">Zero allocation on the hot path — the move itself carries everything needed to reverse it.</li>
+                    <li class="reveal">Immutability is a default, <strong>not a religion</strong> — measure, then decide.</li>
+                </ul>
+            </div>
+            <div class="reveal">
+                <div class="code-title">Board.scala — one pattern match, both directions</div>
+                <div class="code-panel"><pre><span class="kw">def</span> makeMove(move: <span class="ty">Move</span>): <span class="ty">Int</span> = {
+  <span class="kw">val</span> piece = getPiece(move.from)
+  move <span class="kw">match</span> {
+    <span class="kw">case</span> <span class="ty">Promotion</span>(_, to, promoteTo, _) =&gt;
+      update(to, promoteTo)
+    <span class="kw">case</span> <span class="ty">EnPassant</span>(_, to, capPos, _) =&gt;
+      update(capPos, <span class="st">None</span>); update(to, piece)
+    <span class="kw">case</span> <span class="ty">Castle</span>(_, to, right) =&gt; <span class="cm">/* +rook */</span>
+    <span class="kw">case</span> _ =&gt; update(move.to, piece | Moved)
+  }
+  update(move.from, <span class="st">None</span>)
+  piece            <span class="cm">// ← the undo token</span>
+}</pre></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 11 · EVALUATION
+     Speaker notes: "At depth 0 someone has to say a number."
+     Material + piece-square tables (Michniewski's simplified
+     eval). Heatmap: knights are terrible on the rim, great in
+     the center — the table encodes chess wisdom I learned as
+     a kid, as 64 integers. King swaps tables in the endgame.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">Evaluation</div>
+        <h2 class="reveal">Teaching an <code class="mono" style="font-size:0.85em;">Int</code> what "winning" means</h2>
+        <div class="two-col">
+            <div>
+                <div class="tile-row reveal" style="grid-template-columns: repeat(5, 1fr); margin-bottom: var(--content-gap);">
+                    <div class="tile" style="text-align:center; padding: clamp(0.4rem,1vw,0.8rem);"><div class="num" style="font-size: clamp(1rem,2.2vw,1.6rem);">♙ 100</div><div class="lbl">pawn</div></div>
+                    <div class="tile" style="text-align:center; padding: clamp(0.4rem,1vw,0.8rem);"><div class="num" style="font-size: clamp(1rem,2.2vw,1.6rem);">♘ 320</div><div class="lbl">knight</div></div>
+                    <div class="tile" style="text-align:center; padding: clamp(0.4rem,1vw,0.8rem);"><div class="num" style="font-size: clamp(1rem,2.2vw,1.6rem);">♗ 330</div><div class="lbl">bishop</div></div>
+                    <div class="tile" style="text-align:center; padding: clamp(0.4rem,1vw,0.8rem);"><div class="num" style="font-size: clamp(1rem,2.2vw,1.6rem);">♖ 500</div><div class="lbl">rook</div></div>
+                    <div class="tile" style="text-align:center; padding: clamp(0.4rem,1vw,0.8rem);"><div class="num" style="font-size: clamp(1rem,2.2vw,1.6rem);">♕ 900</div><div class="lbl">queen</div></div>
+                </div>
+                <ul class="marks">
+                    <li class="reveal">Score = material + a <strong>piece-square table</strong> bonus per piece — 64 integers of distilled chess wisdom.</li>
+                    <li class="reveal">The king has <strong>two</strong> tables: hide in the middlegame, lead in the endgame.</li>
+                    <li class="reveal">One number out; the <em>search</em> supplies the tactics.</li>
+                </ul>
+            </div>
+            <div class="reveal" style="display:flex; flex-direction:column; align-items:center; gap: 0.5rem;">
+                <div class="hm-grid" id="knightHeatmap" role="img" aria-label="Knight piece-square table heatmap: negative values on the rim, positive in the center"></div>
+                <p class="muted" style="font-size: var(--small-size);">knight table — <span style="color:var(--amber); font-weight:600;">rim: −50</span> · <span style="color:var(--blue); font-weight:600;">center: +20</span>. Grandma was right.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 12 · PERFT
+     Speaker notes: "How do you unit-test a move generator when
+     one obscure en-passant edge case only appears in position
+     4 million?" Answer: count leaf nodes, compare to Stockfish.
+     One wrong count → split per move → binary-search the bug.
+     The d6 run = the overnight run story.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">Testing</div>
+        <h2 class="reveal">Perft: proving correctness, <span class="accent">119 million times</span></h2>
+        <div class="two-col" style="align-items: start;">
+            <div>
+                <ul class="marks">
+                    <li class="reveal">A move-generator bug might only appear in <strong>one obscure position</strong> — example-based tests can't cover that.</li>
+                    <li class="reveal"><strong>Perft(d)</strong>: count every leaf node of the legal move tree to depth <em>d</em>. One number that fingerprints the <em>entire</em> rule set.</li>
+                    <li class="reveal">Compare against <strong>Stockfish</strong> — any mismatch means a rules bug; split counts per move and binary-search it down.</li>
+                    <li class="reveal">Depth 6 was <strong>the overnight run</strong> — node-for-node identical. ✓</li>
+                </ul>
+            </div>
+            <div class="reveal">
+                <table class="data" aria-label="Perft node counts from the starting position">
+                    <thead><tr><th>depth</th><th>positions</th><th>vs stockfish</th></tr></thead>
+                    <tbody>
+                        <tr><td>1</td><td>20</td><td class="ok">match ✓</td></tr>
+                        <tr><td>2</td><td>400</td><td class="ok">match ✓</td></tr>
+                        <tr><td>3</td><td>8,902</td><td class="ok">match ✓</td></tr>
+                        <tr><td>4</td><td>197,281</td><td class="ok">match ✓</td></tr>
+                        <tr><td>5</td><td>4,865,609</td><td class="ok">match ✓</td></tr>
+                        <tr class="hl"><td>6</td><td>119,060,324</td><td class="ok">match ✓ 🌙</td></tr>
+                    </tbody>
+                </table>
+                <p class="muted" style="font-size: var(--small-size); margin-top: 0.5rem;">already at depth 3, castling / en passant / promotion bugs shift the count</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 13 · RESULTS & HONEST LIMITS
+     Speaker notes: Be honest — it makes the rest credible.
+     Depth 4 in seconds; beats me in casual play; I lose the
+     careful games. Each limitation maps to a known fix — I
+     know exactly WHY it's slow, and that's the fun part.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">Scoreboard</div>
+        <h2 class="reveal">It beats me — <span class="accent">if I play fast</span></h2>
+        <div class="two-col" style="align-items: start;">
+            <div>
+                <p class="reveal" style="margin-bottom: var(--element-gap);"><strong>What it does today</strong></p>
+                <ul class="marks">
+                    <li class="reveal">Full rules of chess, depth-4 α–β search, answers in seconds</li>
+                    <li class="reveal">Wins against its 1600-rated author in casual play</li>
+                    <li class="reveal">Move generation verified against Stockfish</li>
+                </ul>
+            </div>
+            <div>
+                <p class="reveal" style="margin-bottom: var(--element-gap);"><strong>What I'd fix next — and how</strong></p>
+                <ul class="marks">
+                    <li class="reveal"><strong>Horizon effect</strong>: it stops mid-capture-chain → quiescence search</li>
+                    <li class="reveal"><strong>Re-searches repeated positions</strong> → transposition table (Zobrist hashing)</li>
+                    <li class="reveal"><strong>No threefold-repetition detection</strong> → position hashes, not move lists</li>
+                    <li class="reveal"><strong>Legality check is the bottleneck</strong> → targeted <em>isSquareAttacked</em></li>
+                </ul>
+            </div>
+        </div>
+        <p class="reveal muted hairline-top" style="margin-top: var(--content-gap); padding-top: var(--element-gap); font-family: var(--font-display); font-size: var(--h3-size); color: var(--ink);">
+            Knowing precisely <em>why</em> it's slow is the most valuable thing it taught me.
+        </p>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 14 · WHAT'S NEXT
+     Speaker notes: Two frontiers. (1) Bitboards: the whole
+     board as twelve 64-bit ints; move gen becomes shifts &
+     masks, material count becomes popcount — CPU-native chess.
+     (2) Replace my hand-written eval with a learned one:
+     self-play RL, AlphaZero-style. Search stays; knowledge
+     gets learned. Land the Atira tie: classical algorithms +
+     learned models beat either one alone.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide">
+    <div class="slide-content">
+        <div class="kicker reveal">What's next</div>
+        <h2 class="reveal">Two frontiers: <span class="accent">bits</span> and <span class="accent">brains</span></h2>
+        <div class="two-col" style="align-items: start;">
+            <div class="reveal" style="background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: clamp(0.8rem, 2vw, 1.5rem);">
+                <h3 style="font-size: var(--h3-size); font-family: var(--font-display); margin-bottom: var(--element-gap);">Bitboards</h3>
+                <div style="display:flex; gap: clamp(0.6rem, 1.5vw, 1.2rem); align-items:center;">
+                    <div class="bb-grid" id="pawnBitboard" role="img" aria-label="Bitboard of white pawns: rank 2 set"></div>
+                    <div>
+                        <p class="mono" style="font-size: var(--small-size); color: var(--blue-deep); margin-bottom: 0.4rem;">whitePawns =<br>0x000000000000FF00L</p>
+                        <p style="font-size: var(--small-size); color: var(--ink-soft);">The whole board in twelve 64-bit ints. Move gen = shifts &amp; masks; counting material = one <span class="mono">popcount</span> instruction.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="reveal" style="background: var(--blue-tint); border: 1px solid var(--blue); border-radius: 16px; padding: clamp(0.8rem, 2vw, 1.5rem);">
+                <h3 style="font-size: var(--h3-size); font-family: var(--font-display); margin-bottom: var(--element-gap);">A learned evaluation</h3>
+                <ul class="marks">
+                    <li>Replace my 64-integer tables with a <strong>neural network</strong> trained by self-play reinforcement learning</li>
+                    <li>AlphaZero needed <strong>zero human chess knowledge</strong> — hours of self-play to superhuman</li>
+                    <li>The search machinery stays; the <em>knowledge</em> gets learned — classical algorithms + learned models beat either alone</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDE 15 · CLOSING
+     Speaker notes: Slow down. "Chess isn't solved. Neither is
+     the engine — that's the point. It's the most fun way I
+     know to study search, optimization and honest testing."
+     Offer: happy to take questions — or a game.
+     ════════════════════════════════════════════════════════ -->
+<section class="slide board-bg">
+    <div class="slide-content" style="align-items: flex-start;">
+        <div class="kicker reveal">Closing</div>
+        <p class="hero-line reveal" style="max-width: 13em;">
+            Chess isn't solved.<br>
+            Neither is my engine.<br>
+            <span class="accent" style="color: var(--blue);">That's the point.</span>
+        </p>
+        <p class="reveal muted" style="margin-top: clamp(1rem, 3vh, 2rem); max-width: 40em;">
+            One board, 64 squares — and inside it: search, pruning, bit-level optimization, honest testing against a gold standard, and a road that leads straight to modern ML.
+        </p>
+        <p class="reveal" style="margin-top: clamp(1rem, 3vh, 2rem); font-weight: 600;">
+            Thank you. Questions — <span class="accent" style="color: var(--blue);">or a game?</span> ♟
+        </p>
+    </div>
+</section>
+
+<script>
+/* ===========================================
+   DATA-DRIVEN VISUALS
+   =========================================== */
+
+/* Rook-rays mini board (slide 6): 8x8, rook on d4 (file 3, rank 3 from top=rank5) */
+(function buildRookBoard() {
+    const g = document.getElementById('rookboard');
+    const rookCol = 3, rookRow = 4;   // d-file, 4th rank (row index from top)
+    let cells = '';
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const onRay = (r === rookRow || c === rookCol) && !(r === rookRow && c === rookCol);
+            const dark = (r + c) % 2 === 1;
+            const fill = onRay ? '#2563eb' : (dark ? '#dfe6f2' : '#ffffff');
+            const op = onRay ? 0.28 + 0.5 * (1 - (Math.abs(r - rookRow) + Math.abs(c - rookCol)) / 8) : 1;
+            cells += `<rect x="${c * 22}" y="${r * 22}" width="21" height="21" rx="2.5" fill="${fill}" ${onRay ? `opacity="${op.toFixed(2)}"` : ''} stroke="#e3e7ee" stroke-width="0.5"/>`;
+        }
+    }
+    g.innerHTML = cells;
+})();
+
+/* Knight piece-square table heatmap (slide 11).
+   Diverging: amber (bad squares) → white → blue (good squares). */
+(function buildKnightHeatmap() {
+    const t = [
+        -50,-40,-30,-30,-30,-30,-40,-50,
+        -40,-20,  0,  0,  0,  0,-20,-40,
+        -30,  0, 10, 15, 15, 10,  0,-30,
+        -30,  5, 15, 20, 20, 15,  5,-30,
+        -30,  0, 15, 20, 20, 15,  0,-30,
+        -30,  5, 10, 15, 15, 10,  5,-30,
+        -40,-20,  0,  5,  5,  0,-20,-40,
+        -50,-40,-30,-30,-30,-30,-40,-50
+    ];
+    const grid = document.getElementById('knightHeatmap');
+    grid.innerHTML = t.map(v => {
+        const bg = v < 0
+            ? `rgba(180, 83, 9, ${(Math.abs(v) / 50 * 0.62).toFixed(2)})`   // amber for penalties
+            : v > 0
+                ? `rgba(37, 99, 235, ${(v / 20 * 0.55).toFixed(2)})`        // blue for bonuses
+                : '#f4f6f9';                                                 // neutral midpoint
+        return `<div class="c" style="background:${bg}" title="${v > 0 ? '+' : ''}${v}">${v}</div>`;
+    }).join('');
+})();
+
+/* White-pawn bitboard (slide 14): bits 8–15 set = rank 2 (second row from bottom) */
+(function buildPawnBitboard() {
+    const grid = document.getElementById('pawnBitboard');
+    let html = '';
+    for (let r = 0; r < 8; r++) {           // r=0 is rank 8 (top)
+        for (let c = 0; c < 8; c++) {
+            html += `<div class="c${r === 6 ? ' on' : ''}"></div>`;
+        }
+    }
+    grid.innerHTML = html;
+})();
+
+/* Staged diagrams (minimax / alpha-beta trees): click to replay.
+   Removing and re-adding .play restarts every CSS animation inside. */
+document.querySelectorAll('.mm').forEach(svg => {
+    svg.addEventListener('click', () => {
+        svg.classList.remove('play');
+        void svg.getBoundingClientRect();   // force reflow so animations restart
+        svg.classList.add('play');
+    });
+});
+
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.current = 0;
+        this.setupIntersectionObserver();
+        this.setupKeyboardNav();
+        this.setupNavDots();
+        this.updateChrome(0);
+    }
+
+    /* Adds .visible (triggers reveal animations) + tracks current slide */
+    setupIntersectionObserver() {
+        const obs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('visible');
+                    /* start any staged diagram animations on this slide */
+                    e.target.querySelectorAll('.mm').forEach(m => m.classList.add('play'));
+                    this.current = this.slides.indexOf(e.target);
+                    this.updateChrome(this.current);
+                }
+            });
+        }, { threshold: 0.55 });
+        this.slides.forEach(s => obs.observe(s));
+    }
+
+    goTo(i) {
+        const idx = Math.max(0, Math.min(this.slides.length - 1, i));
+        this.slides[idx].scrollIntoView({ behavior: 'smooth' });
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', e => {
+            if (e.target.getAttribute && e.target.getAttribute('contenteditable')) return;
+            if (['ArrowDown', 'ArrowRight', ' ', 'PageDown'].includes(e.key)) {
+                e.preventDefault(); this.goTo(this.current + 1);
+            } else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) {
+                e.preventDefault(); this.goTo(this.current - 1);
+            } else if (e.key === 'Home') { this.goTo(0); }
+            else if (e.key === 'End') { this.goTo(this.slides.length - 1); }
+        });
+    }
+
+    setupNavDots() {
+        const nav = document.querySelector('.nav-dots');
+        this.slides.forEach((_, i) => {
+            const b = document.createElement('button');
+            b.setAttribute('aria-label', `Go to slide ${i + 1}`);
+            b.addEventListener('click', () => this.goTo(i));
+            nav.appendChild(b);
+        });
+    }
+
+    updateChrome(idx) {
+        document.querySelector('.progress-bar').style.width =
+            `${((idx + 1) / this.slides.length) * 100}%`;
+        document.querySelector('.slide-counter').textContent =
+            `${idx + 1} / ${this.slides.length}`;
+        document.querySelectorAll('.nav-dots button').forEach((b, i) =>
+            b.classList.toggle('active', i === idx));
+    }
+}
+
+/* ===========================================
+   INLINE EDITOR — click text to edit, auto-saves to
+   localStorage, Ctrl+S downloads the edited file.
+   =========================================== */
+class InlineEditor {
+    constructor() {
+        this.isActive = false;
+        this.storageKey = 'chess-talk-edits-v2';   // bumped: slide inserted, element indices shifted
+        this.editables = [...document.querySelectorAll('h1, h2, h3, p, li, .code-title, .lbl, .num, .chip, .kicker')];
+        this.restore();
+        this.bindControls();
+    }
+
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        this.editables.forEach(el => {
+            if (this.isActive) el.setAttribute('contenteditable', 'true');
+            else el.removeAttribute('contenteditable');
+        });
+        if (!this.isActive) this.save();
+    }
+
+    save() {
+        const edits = {};
+        this.editables.forEach((el, i) => { edits[i] = el.innerHTML; });
+        try { localStorage.setItem(this.storageKey, JSON.stringify(edits)); } catch (e) {}
+    }
+
+    restore() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
+            if (saved) this.editables.forEach((el, i) => {
+                if (saved[i] !== undefined) el.innerHTML = saved[i];
+            });
+        } catch (e) {}
+    }
+
+    exportFile() {
+        this.save();
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+        clone.querySelector('body').classList.remove('editing');
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'chess-engine-talk-edited.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+
+    bindControls() {
+        const toggle = document.getElementById('editToggle');
+        const hotzone = document.querySelector('.edit-hotzone');
+        let hideTimeout = null;
+
+        toggle.addEventListener('click', () => this.toggleEditMode());
+        hotzone.addEventListener('click', () => this.toggleEditMode());
+
+        /* JS-based hover with 400ms grace period (CSS sibling hover breaks) */
+        hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); toggle.classList.add('show'); });
+        hotzone.addEventListener('mouseleave', () => {
+            hideTimeout = setTimeout(() => { if (!this.isActive) toggle.classList.remove('show'); }, 400);
+        });
+        toggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+        toggle.addEventListener('mouseleave', () => {
+            hideTimeout = setTimeout(() => { if (!this.isActive) toggle.classList.remove('show'); }, 400);
+        });
+
+        document.addEventListener('keydown', e => {
+            if ((e.key === 'e' || e.key === 'E') && !e.target.getAttribute('contenteditable')) this.toggleEditMode();
+            if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); this.exportFile(); }
+        });
+
+        /* autosave while typing */
+        document.addEventListener('input', e => { if (this.isActive) this.save(); });
+    }
+}
+
+const presentation = new SlidePresentation();
+const editor = new InlineEditor();
+</script>
+</body>
+</html>

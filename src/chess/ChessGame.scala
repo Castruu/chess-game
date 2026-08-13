@@ -42,11 +42,11 @@ class ChessGame extends GameBase {
       if (!waitingForEngine) {
         if (gameState.playerWhite != gameState.whiteTurn) {
           if (gameState.playWithEngine) {
-            waitingForEngine = true;
+            waitingForEngine = true
             Future {
-              val updatedState = gameState.playEngineMove();
+              val updatedState = gameState.playEngineMove()
               gameStateOpt = Option(updatedState)
-              waitingForEngine = false;
+              waitingForEngine = false
             }
           }
         }
@@ -216,9 +216,7 @@ class ChessGame extends GameBase {
       }
       if (blackOver) {
         gameStateOpt = Option(
-          ChessState(
-            playerWhite = false
-          )
+          ChessState()
         );
       }
       return;

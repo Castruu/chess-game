@@ -10,13 +10,13 @@ case class ChessState(
                        board: Board = new Board(),
                        whiteTurn: Boolean = true,
                        playerWhite: Boolean = false,
-                       playWithEngine: Boolean = false,
+                       playWithEngine: Boolean = true,
                        moveStack: Vector[Move] = Vector(),
                      ) {
 
-  private lazy val pseudoLegalMoves = generatePseudoLegalMoves();
+  private lazy val pseudoLegalMoves = generatePseudoLegalMoves()
 
-  private val ENGINE_DEPTH = 4;
+  private val ENGINE_DEPTH = 4
 
   lazy val legalMoves: Map[Int, Set[Move]] = generateLegalMoves()
 
@@ -24,34 +24,35 @@ case class ChessState(
     val legalMoves: mutable.Map[Int, Set[Move]] = mutable.Map()
     val placeholderBoard = board.copy(
       board = board.board.clone()
-    );
+    )
 
     for ((pos, moves) <- pseudoLegalMoves.filter { case (pos, _) => Piece.isWhite(board.getPiece(pos)) == whiteTurn }) {
       val pieceMoves: ListBuffer[Move] = ListBuffer()
       for (move <- moves) {
         val movedPiece = placeholderBoard.makeMove(move)
-        val updatedState = copy(
-          board = placeholderBoard,
-          whiteTurn = !whiteTurn,
-          moveStack = moveStack.appended(move)
-        )
-
-        val kingSquare = updatedState.board.getKingSquare(whiteTurn);
-        if (kingSquare.isDefined) {
-          val attacksKing = updatedState.pseudoLegalMoves.values.exists(moves =>
-            moves.exists(it => it.to == kingSquare.get)
+        if (movedPiece != -1) {
+          val updatedState = copy(
+            board = placeholderBoard,
+            whiteTurn = !whiteTurn,
+            moveStack = moveStack.appended(move)
           )
-          if (!attacksKing) {
-            pieceMoves += move;
+
+          val kingSquare = updatedState.board.getKingSquare(whiteTurn);
+          if (kingSquare.isDefined) {
+            val attacksKing = updatedState.pseudoLegalMoves.values.exists(moves =>
+              moves.exists(it => it.to == kingSquare.get)
+            )
+            if (!attacksKing) {
+              pieceMoves += move
+            }
           }
+          placeholderBoard.unmakeMove(move, movedPiece)
         }
-        placeholderBoard.unmakeMove(move, movedPiece)
       }
 
       legalMoves(pos) = pieceMoves.toSet
     }
 
-    println(legal)
     legalMoves.toMap
   }
 
@@ -96,10 +97,12 @@ case class ChessState(
 
     if (move.isEmpty) return this;
 
-    val movedPiece = board.makeMove(move.get)
+    val newBoard = board.copy(board = board.board.clone())   // child gets its own array
+    val movedPiece = newBoard.makeMove(move.get)
     if (movedPiece == -1) return this;
 
     copy(
+      board = newBoard,                                       // <- was missing entirely
       whiteTurn = !whiteTurn,
       moveStack = moveStack.appended(move.get)
     )

@@ -90,6 +90,8 @@ object Engine {
     (Piece.Queen, queenPositionValuation),
   )
 
+  private val MATE = Int.MaxValue - 1
+
   def testMoveGeneration(state: ChessState, depth: Int): Int = {
     val result = perftHelper(state, depth)
     println(s"Depth: $depth   Count: $result")
@@ -116,86 +118,59 @@ object Engine {
 
   }
 
-  def search(state: ChessState, depth: Int = 1, alpha: Int = Int.MinValue, beta: Int = Int.MaxValue): (Int, Option[Move]) = {
-    val moves = state.generateLegalMoves().values.flatMap(_.toList).toList
-      .sortBy {
-        case Capture(from, _, captured) => -(pieceValue(Piece.getPieceBits(captured)) - pieceValue(Piece.getPieceBits(state.board.board(from))))
-        case _ => 0
+  private def applyMove(state: ChessState, move: Move): ChessState =
+    state.movePiece(
+      Board.boardPositionToSquare(move.from),
+      Board.boardPositionToSquare(move.to),
+      state.board.getPiece(move.from),
+      move match {
+        case p: Promotion => Some(p.promoteTo)
+        case _ => None
       }
+    )
 
+  def search(state: ChessState, depth: Int = 1, alpha: Int = -MATE, beta: Int = MATE): (Int, Option[Move]) = {
     if(state.isCheckmate) {
-      return if (state.whiteTurn) (Int.MinValue + 1, None) else (Int.MaxValue - 1, None)
+      return (-MATE, None)
     }
-
     if (state.isStalemate) {
       return (0, None)
     }
-
     if (depth == 0) {
-      return (evaluatePosition(state.board.board), None)
+      val eval = evaluatePosition(state.board.board)
+      return (if (state.whiteTurn) eval else -eval, None)
     }
 
+    val moves = state.legalMoves.values.flatMap(_.toList).toList
+      .sortBy {
+        case Capture(from, _, captured) =>
+          -(pieceValue(Piece.getPieceBits(captured)) - pieceValue(Piece.getPieceBits(state.board.board(from))))
+        case _ => 0
+      }
+
+    var best = -MATE - 1  // below any reachable score, so even an all-losing position still picks a move
     var bestMove: Option[Move] = None
-
-    if (state.whiteTurn) {
-      var maxEval = Int.MinValue
-      var currentAlpha = alpha
-
-      for (move <- moves) {
-        val promotionBits = move match {
-          case promotion: Promotion =>
-            Some(promotion.promoteTo)
-          case _ => None
-        }
-        val updatedState = state.movePiece(
-          Board.boardPositionToSquare(move.from),
-          Board.boardPositionToSquare(move.to),
-          state.board.getPiece(move.from),
-          promotionBits);
-        val eval = search(updatedState, depth - 1, currentAlpha, beta)._1
-
-        if (eval > maxEval) {
-          bestMove = Some(move)
-          maxEval = eval
-        }
-        currentAlpha = math.max(currentAlpha, eval)
-        if (beta <= currentAlpha) return (maxEval, bestMove)
+    var a = alpha
+    for (move <- moves) {
+      val eval = -search(applyMove(state, move), depth - 1, -beta, -a)._1
+      if (eval > best) {
+        best = eval
+        bestMove = Some(move)
       }
-      (maxEval, bestMove)
-    } else {
-      var minEval = Int.MaxValue
-      var currentBeta = beta
-      for (move <- moves) {
-        val promotionBits = move match {
-          case promotion: Promotion =>
-            Some(promotion.promoteTo)
-          case _ => None
-        }
-        val updatedState = state.movePiece(
-          Board.boardPositionToSquare(move.from),
-          Board.boardPositionToSquare(move.to),
-          state.board.getPiece(move.from),
-          promotionBits);
-        val eval = search(updatedState, depth - 1, alpha, currentBeta)._1
-        if (eval < minEval) {
-          bestMove = Some(move)
-          minEval = eval
-        }
-        currentBeta = math.min(currentBeta, eval)
-        if (currentBeta <= alpha) return (minEval, bestMove)
-      }
-      (minEval, bestMove)
+      a = math.max(a, eval)
+      if (beta <= a) return (best, bestMove)
     }
+    (best, bestMove)
   }
 
   private def evaluatePosition(board: Array[Int]): Int = {
-    var value = 0;
+    var value = 0
     for ((piece, idx) <- board.zipWithIndex) {
       if (Piece.isValidPiece(piece)) {
         val colorFactor = if (Piece.isWhite(piece)) 1 else -1
         val pieceBits = Piece.getPieceBits(piece)
         val baseValue = pieceValue(pieceBits)
-        val posValueIdx = if (Piece.isWhite(piece)) idx else board.size - 1 - idx
+        val posValueIdx = if (Piece.isWhite(piece)) idx ^ 56 else idx
         val positionValue = pieceBits match {
           case Piece.King => if (!board.exists(it => Piece.getPieceBits(it) == Piece.Queen)) {
             kingEndGamePositionValuation(posValueIdx)
