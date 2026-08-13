@@ -6,7 +6,7 @@
 <title>The Engine That Beats Its Maker</title>
 
 <!-- ===========================================
-     FONTS — Fraunces (display serif), Instrument Sans (body), JetBrains Mono (code)
+     FONTS: Fraunces (display serif), Instrument Sans (body), JetBrains Mono (code)
      =========================================== -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,7 @@
 
 <style>
 /* ===========================================
-   THEME — clean white + Atira blue.
+   THEME: clean white + Atira blue.
    Change these variables to retheme the whole deck.
    =========================================== */
 :root {
@@ -310,7 +310,7 @@ table.data td.ok { color: var(--blue); }
 
 /* staged diagram animation (minimax / alpha-beta trees).
    Elements with .a fade IN at their inline animation-delay; elements with
-   .dim fade OUT (pruned branches). Both run once the svg gets .play —
+   .dim fade OUT (pruned branches). Both run once the svg gets .play,
    added when the slide scrolls into view, and re-added on click to replay. */
 .mm { cursor: pointer; }
 .mm .a { opacity: 0; }
@@ -387,7 +387,7 @@ body.editing .edit-banner { opacity: 1; }
 <!-- Inline editing controls -->
 <div class="edit-hotzone" aria-hidden="true"></div>
 <button class="edit-toggle" id="editToggle" title="Edit mode (E)">✏️</button>
-<div class="edit-banner">Edit mode — click text to edit · Ctrl+S to export · E to exit</div>
+<div class="edit-banner">Edit mode: click text to edit · Ctrl+S to export · E to exit</div>
 
 <!-- ════════════════════════════════════════════════════════
      SLIDE 1 · TITLE
@@ -411,9 +411,9 @@ body.editing .edit-banner { opacity: 1; }
 <!-- ════════════════════════════════════════════════════════
      SLIDE 2 · THE PLAYER
      Speaker notes: Establish credibility + the personal stake.
-     "1627 FIDE — decent club player. Good enough to know exactly
+     "1627 FIDE: decent club player. Good enough to know exactly
      how it feels to lose to a machine." The last tile is the
-     punchline — let it land.
+     punchline, so let it land.
      ════════════════════════════════════════════════════════ -->
 <section class="slide">
     <div class="slide-content">
@@ -437,7 +437,7 @@ body.editing .edit-banner { opacity: 1; }
      Speaker notes: The scale problem motivates EVERYTHING in
      this talk. Every technique later is a weapon against this
      number. "There are more chess games than atoms in the
-     universe. You don't solve chess — you outsearch a human."
+     universe. You don't solve chess, you outsearch a human."
      ════════════════════════════════════════════════════════ -->
 <section class="slide">
     <div class="slide-content">
@@ -450,7 +450,7 @@ body.editing .edit-banner { opacity: 1; }
             <div class="tile"><div class="num">10<sup>80</sup></div><div class="lbl">atoms in the universe</div></div>
         </div>
         <ul class="marks">
-            <li class="reveal">Chess will <strong>never</strong> be solved by enumeration — the tree outgrows physics.</li>
+            <li class="reveal">Chess will <strong>never</strong> be solved by enumeration: the tree outgrows physics.</li>
             <li class="reveal">An engine's job is not to solve chess. It's to <strong>search deeper and evaluate better than you</strong> in the seconds it has.</li>
             <li class="reveal">Everything in this talk is a weapon against that exponent.</li>
         </ul>
@@ -460,14 +460,14 @@ body.editing .edit-banner { opacity: 1; }
 <!-- ════════════════════════════════════════════════════════
      SLIDE 4 · THE PROJECT
      Speaker notes: Ground it. School project that outgrew the
-     assignment. No chess libraries — every rule hand-built.
+     assignment. No chess libraries; every rule hand-built.
      Walk the pipeline left to right; the rest of the talk
      follows this same order.
      ════════════════════════════════════════════════════════ -->
 <section class="slide">
     <div class="slide-content">
         <div class="kicker reveal">The project</div>
-        <h2 class="reveal">A school project that refused to stay small</h2>
+        <h2 class="reveal">It started as a school project(-ish)</h2>
         <div class="pipeline reveal" style="margin-bottom: var(--content-gap);">
             <div class="pipe-box"><div class="t">UI</div><div class="d">Processing, drag &amp; drop</div></div>
             <div class="pipe-arrow">→</div>
@@ -487,8 +487,11 @@ body.editing .edit-banner { opacity: 1; }
      SLIDE 5 · REPRESENTATION
      Speaker notes: "There is no Piece class in this engine."
      A piece is an Int: 3 bits for type, 1 bit color, 1 bit
-     moved-flag. Moves are a sealed ADT — the compiler forces
-     every special case to be handled everywhere.
+     moved-flag. Decode 28 live on the right panel: 16+8+4,
+     a white rook that has already moved. Payoff line: no
+     objects, no allocation, comparing pieces is integer math.
+     Moves get one foreshadowing sentence; they star on the
+     make/unmake slide.
      ════════════════════════════════════════════════════════ -->
 <section class="slide">
     <div class="slide-content">
@@ -496,7 +499,7 @@ body.editing .edit-banner { opacity: 1; }
         <h2 class="reveal">There is no <code class="mono" style="font-size: 0.85em;">Piece</code> class</h2>
         <div class="two-col">
             <div class="reveal">
-                <div class="code-title">Piece.scala — a piece is 5 bits of an Int</div>
+                <div class="code-title">Piece.scala: a piece is 5 bits of an Int</div>
                 <div class="code-panel"><pre><span class="kw">val</span> Pawn = <span class="st">1</span>; <span class="kw">val</span> Knight = <span class="st">3</span>; <span class="kw">val</span> Rook = <span class="st">4</span>
 <span class="kw">val</span> Queen = <span class="st">5</span>; <span class="kw">val</span> King = <span class="st">6</span>
 <span class="kw">val</span> White = <span class="st">8</span>; <span class="kw">val</span> Moved = <span class="st">16</span>   <span class="cm">// flags</span>
@@ -504,21 +507,42 @@ body.editing .edit-banner { opacity: 1; }
 <span class="kw">def</span> isWhite(p: <span class="ty">Int</span>)  = (p &amp; White) == White
 <span class="kw">def</span> pieceBits(p: <span class="ty">Int</span>) = p &amp; <span class="st">7</span>
 
-<span class="cm">// board = Array[Int](64) — that's it</span></pre></div>
+<span class="cm">// board = Array[Int](64), that's it</span></pre></div>
             </div>
             <div class="reveal">
-                <div class="code-title">Move.scala — every move is a sealed ADT</div>
-                <div class="code-panel"><pre><span class="kw">sealed trait</span> <span class="ty">Move</span> { <span class="kw">def</span> from: <span class="ty">Int</span>; <span class="kw">def</span> to: <span class="ty">Int</span> }
-
-<span class="kw">case class</span> <span class="ty">NormalMove</span>(from, to)
-<span class="kw">case class</span> <span class="ty">Capture</span>(from, to, captured)
-<span class="kw">case class</span> <span class="ty">Castle</span>(from, to, right)
-<span class="kw">case class</span> <span class="ty">EnPassant</span>(from, to, capPos, cap)
-<span class="kw">case class</span> <span class="ty">Promotion</span>(from, to, promoteTo, cap)</pre></div>
+                <div class="code-title">one Int, decoded: 28 = a white rook that has moved</div>
+                <!-- bit-layout visual: 16 | 8 | 4 2 1 -->
+                <div style="display: flex; gap: 6px; text-align: center;">
+                    <div style="flex: 1;">
+                        <div class="mono" style="background: #fdf0e3; border: 1.5px solid var(--amber); border-radius: 10px; padding: clamp(0.5rem, 1.4vh, 0.9rem) 0; font-size: var(--h3-size); font-weight: 700; color: var(--amber);">1</div>
+                        <div style="font-size: var(--small-size); color: var(--ink-soft); margin-top: 0.3rem;">16<br><strong style="color: var(--amber);">Moved</strong></div>
+                    </div>
+                    <div style="flex: 1;">
+                        <div class="mono" style="background: var(--blue-tint); border: 1.5px solid var(--blue); border-radius: 10px; padding: clamp(0.5rem, 1.4vh, 0.9rem) 0; font-size: var(--h3-size); font-weight: 700; color: var(--blue-deep);">1</div>
+                        <div style="font-size: var(--small-size); color: var(--ink-soft); margin-top: 0.3rem;">8<br><strong style="color: var(--blue-deep);">White</strong></div>
+                    </div>
+                    <div style="flex: 1;">
+                        <div class="mono" style="background: var(--bg-soft); border: 1.5px solid var(--line); border-radius: 10px; padding: clamp(0.5rem, 1.4vh, 0.9rem) 0; font-size: var(--h3-size); font-weight: 700;">1</div>
+                        <div style="font-size: var(--small-size); color: var(--ink-soft); margin-top: 0.3rem;">4<br>&nbsp;</div>
+                    </div>
+                    <div style="flex: 1;">
+                        <div class="mono" style="background: var(--bg-soft); border: 1.5px solid var(--line); border-radius: 10px; padding: clamp(0.5rem, 1.4vh, 0.9rem) 0; font-size: var(--h3-size); font-weight: 700;">0</div>
+                        <div style="font-size: var(--small-size); color: var(--ink-soft); margin-top: 0.3rem;">2<br><strong>type = 4, Rook</strong></div>
+                    </div>
+                    <div style="flex: 1;">
+                        <div class="mono" style="background: var(--bg-soft); border: 1.5px solid var(--line); border-radius: 10px; padding: clamp(0.5rem, 1.4vh, 0.9rem) 0; font-size: var(--h3-size); font-weight: 700;">0</div>
+                        <div style="font-size: var(--small-size); color: var(--ink-soft); margin-top: 0.3rem;">1<br>&nbsp;</div>
+                    </div>
+                </div>
+                <div class="chips" style="margin-top: clamp(0.5rem, 1.4vh, 0.9rem);">
+                    <span class="chip">p &amp; 7 → type</span>
+                    <span class="chip">p &amp; 8 → color</span>
+                    <span class="chip">p &amp; 16 → moved</span>
+                </div>
             </div>
         </div>
         <p class="reveal muted" style="margin-top: var(--content-gap);">
-            One pattern match drives making moves, unmaking them, ordering them, and drawing them — the compiler guarantees no special case is ever forgotten.
+            No objects, no allocation: comparing, copying and hashing pieces is plain integer math. Moves are a small sealed ADT (<span class="mono">Capture</span>, <span class="mono">Castle</span>, <span class="mono">EnPassant</span>, ...), each carrying exactly the data needed to reverse it. That pays off on the make/unmake slide.
         </p>
     </div>
 </section>
@@ -536,9 +560,9 @@ body.editing .edit-banner { opacity: 1; }
         <h2 class="reveal">Where all the chess rules go to fight you</h2>
         <div class="two-col">
             <ul class="marks">
-                <li class="reveal"><strong>Sliders</strong> (rook, bishop, queen) walk 8 direction rays — with a precomputed <em>distance-to-edge</em> table per square, so rays never fall off the board.</li>
+                <li class="reveal"><strong>Sliders</strong> (rook, bishop, queen) walk 8 direction rays, with a precomputed <em>distance-to-edge</em> table per square, so rays never fall off the board.</li>
                 <li class="reveal"><strong>Leapers</strong> (knight, king) use fixed offsets, bounds-checked in file/rank space to kill wrap-around bugs.</li>
-                <li class="reveal"><strong>En passant</strong> is reconstructed from move history — no hidden state to keep in sync.</li>
+                <li class="reveal"><strong>En passant</strong> is reconstructed from move history: no hidden state to keep in sync.</li>
                 <li class="reveal"><strong>Legality</strong>: play each candidate, ask "is my king attacked?", undo. Castling additionally checks every square the king <em>travels through</em>.</li>
             </ul>
             <div class="reveal" style="display: flex; justify-content: center;">
@@ -563,7 +587,7 @@ body.editing .edit-banner { opacity: 1; }
 <section class="slide">
     <div class="slide-content">
         <div class="kicker reveal">Search, part 1</div>
-        <h2 class="reveal">Minimax — assume your opponent is <span class="accent">perfect</span></h2>
+        <h2 class="reveal">Minimax: assume your opponent is <span class="accent">perfect</span></h2>
         <div class="two-col">
             <div class="reveal" style="display:flex; justify-content:center;">
                 <!-- Animated: leaves appear, each MIN picks its lowest leaf, MAX picks the best MIN.
@@ -622,7 +646,7 @@ body.editing .edit-banner { opacity: 1; }
             <div>
                 <ul class="marks">
                     <li class="reveal">Recurse to depth <em>d</em>, evaluate the leaves, back the values up: <strong>MAX picks high, MIN picks low</strong>.</li>
-                    <li class="reveal">Guaranteed best move — <em>against perfect play</em>.</li>
+                    <li class="reveal">Guaranteed best move, <em>against perfect play</em>.</li>
                     <li class="reveal">The catch: cost is <strong>O(b<sup>d</sup>)</strong>. At depth 6 that's <span class="mono" style="color: var(--amber); font-weight:700;">35⁶ ≈ 1.8 billion</span> positions. Per move.</li>
                 </ul>
             </div>
@@ -635,7 +659,7 @@ body.editing .edit-banner { opacity: 1; }
      Speaker notes: THE aha moment of the talk. The animation
      plays the search in move order: best subtree first (α rises
      to +1), then subtrees 2 and 3 each die on their FIRST leaf
-     (−4 ≤ α, −2 ≤ α) — the ? leaves are never generated, and
+     (−4 ≤ α, −2 ≤ α); the ? leaves are never generated, and
      the answer is IDENTICAL. Click the diagram to replay while
      talking. Land the closing bullet: pruning only bites
      because the strongest line was searched first.
@@ -648,7 +672,7 @@ body.editing .edit-banner { opacity: 1; }
             <div class="reveal" style="display:flex; justify-content:center;">
                 <!-- Animated search in move order: best subtree first raises α to +1,
                      then each later subtree dies on its FIRST leaf (−4 ≤ α, −2 ≤ α).
-                     Note: the leftmost subtree is always fully searched — alpha-beta
+                     Note: the leftmost subtree is always fully searched; alpha-beta
                      can never prune there. Click to replay. -->
                 <svg class="chart-svg mm" viewBox="0 0 460 300" style="max-width: 480px;" role="img" aria-label="Animated alpha-beta search: the best subtree is searched first, later subtrees are cut off after one leaf each">
                     <!-- static structure: searched edges -->
@@ -713,14 +737,14 @@ body.editing .edit-banner { opacity: 1; }
                         <text class="a" style="animation-delay:3.9s" x="253" y="172">✂</text>
                         <text class="a" style="animation-delay:5.9s" x="393" y="172">✂</text>
                     </g>
-                    <text x="230" y="285" text-anchor="middle" font-size="12" fill="#5b6472">same answer — ✂ branches never searched &nbsp;·&nbsp; ↻ click to replay</text>
+                    <text x="230" y="285" text-anchor="middle" font-size="12" fill="#5b6472">same answer: ✂ branches never searched &nbsp;·&nbsp; ↻ click to replay</text>
                 </svg>
             </div>
             <div>
                 <ul class="marks">
-                    <li class="reveal"><strong>α</strong> = the best score I can already <strong>force</strong> — it rides along with every recursive call. (β is the same thing for my opponent.)</li>
-                    <li class="reveal">Subtree 2's first reply is <span class="mono" style="color:var(--amber); font-weight:700;">−4 ≤ α</span> — nothing in there can beat what I already have, so its remaining moves are <strong>never even generated</strong>.</li>
-                    <li class="reveal">The leftmost subtree is always read in full — pruning power comes from searching the <strong>strongest line first</strong>. That's not luck; that's move ordering.</li>
+                    <li class="reveal"><strong>α</strong> = the best score I can already <strong>force</strong>; it rides along with every recursive call. (β is the same thing for my opponent.)</li>
+                    <li class="reveal">Subtree 2's first reply is <span class="mono" style="color:var(--amber); font-weight:700;">−4 ≤ α</span>, so nothing in there can beat what I already have, so its remaining moves are <strong>never even generated</strong>.</li>
+                    <li class="reveal">The leftmost subtree is always read in full: pruning power comes from searching the <strong>strongest line first</strong>. That's not luck; that's move ordering.</li>
                 </ul>
             </div>
         </div>
@@ -728,14 +752,16 @@ body.editing .edit-banner { opacity: 1; }
 </section>
 
 <!-- ════════════════════════════════════════════════════════
-     SLIDE 8b · THE SEARCH, IN CODE
+     SLIDE 8b · THE SEARCH, IN CODE (negamax)
      Speaker notes: "Everything from the last two slides is
-     this one function." Walk it top to bottom: ① sort before
-     you search — pruning power lives or dies here; ② the three
-     ways recursion bottoms out; ③ α only ever rises; ④ the
-     cutoff line — one comparison kills the rest of the list.
-     Mention the real one is Engine.scala:119-164 and has a
-     mirrored min-branch for black.
+     this one function." Walk the four steps on the right,
+     top to bottom, matching the code: ① bottom out (mate /
+     stalemate / depth 0, score from the MOVER's perspective);
+     ② order before you search; ③ the negamax flip: negate
+     the child's score, swap and negate the window: my floor
+     is your ceiling; ④ the cutoff. Killer line: "there is no
+     black branch: your best IS my worst, so one maximizer
+     serves both colors."
      ════════════════════════════════════════════════════════ -->
 <section class="slide">
     <div class="slide-content">
@@ -743,40 +769,43 @@ body.editing .edit-banner { opacity: 1; }
         <h2 class="reveal">The whole engine brain fits on <span class="accent">one screen</span></h2>
         <div class="two-col" style="grid-template-columns: 1.45fr 1fr; align-items: center;">
             <div class="reveal">
-                <div class="code-title">Engine.scala — trimmed; black's branch mirrors this with min( )</div>
-                <div class="code-panel"><pre style="font-size: clamp(0.52rem, 0.98vw, 0.8rem);"><span class="kw">def</span> search(state: <span class="ty">ChessState</span>, depth: <span class="ty">Int</span>,
-           alpha: <span class="ty">Int</span>, beta: <span class="ty">Int</span>): (<span class="ty">Int</span>, <span class="ty">Option</span>[<span class="ty">Move</span>]) = {
+                <div class="code-title">Engine.scala negamax: one function serves both colors</div>
+                <div class="code-panel"><pre style="font-size: clamp(0.5rem, 0.92vw, 0.75rem); line-height: 1.42;"><span class="kw">def</span> search(state: <span class="ty">ChessState</span>, depth: <span class="ty">Int</span>,
+           alpha: <span class="ty">Int</span> = -<span class="st">MATE</span>, beta: <span class="ty">Int</span> = <span class="st">MATE</span>): (<span class="ty">Int</span>, <span class="ty">Option</span>[<span class="ty">Move</span>]) = {
+
+  <span class="kw">if</span> (state.isCheckmate) <span class="kw">return</span> (-<span class="st">MATE</span>, <span class="ty">None</span>)
+  <span class="kw">if</span> (state.isStalemate) <span class="kw">return</span> (<span class="st">0</span>, <span class="ty">None</span>)
+  <span class="kw">if</span> (depth == <span class="st">0</span>) {
+    <span class="kw">val</span> eval = evaluate(state.board)
+    <span class="kw">return</span> (<span class="kw">if</span> (state.whiteTurn) eval <span class="kw">else</span> -eval, <span class="ty">None</span>)
+  }
 
   <span class="kw">val</span> moves = state.legalMoves.values.flatten.toList
-    .sortBy {                            <span class="cm">// ① MVV-LVA: juiciest captures first</span>
+    .sortBy {
       <span class="kw">case</span> <span class="ty">Capture</span>(from, _, victim) =&gt;
         pieceValue(attacker(from)) - pieceValue(victim)
       <span class="kw">case</span> _ =&gt; <span class="st">0</span>
     }
 
-  <span class="kw">if</span> (state.isCheckmate) <span class="kw">return</span> (-<span class="st">MATE</span>, <span class="ty">None</span>)         <span class="cm">// ② terminal cases:</span>
-  <span class="kw">if</span> (state.isStalemate) <span class="kw">return</span> (<span class="st">0</span>, <span class="ty">None</span>)             <span class="cm">//    hand back a number</span>
-  <span class="kw">if</span> (depth == <span class="st">0</span>) <span class="kw">return</span> (evaluate(state.board), <span class="ty">None</span>)
-
-  <span class="kw">var</span> best = <span class="ty">Int</span>.MinValue
+  <span class="kw">var</span> best = -<span class="st">MATE</span>
   <span class="kw">var</span> bestMove: <span class="ty">Option</span>[<span class="ty">Move</span>] = <span class="ty">None</span>
-  <span class="kw">var</span> a = alpha                          <span class="cm">// ③ my guaranteed floor</span>
+  <span class="kw">var</span> a = alpha
 
   <span class="kw">for</span> (move &lt;- moves) {
-    <span class="kw">val</span> eval = search(state.play(move), depth - <span class="st">1</span>, a, beta)._1
+    <span class="kw">val</span> eval = -search(state.play(move), depth - <span class="st">1</span>, -beta, -a)._1
     <span class="kw">if</span> (eval &gt; best) { best = eval; bestMove = <span class="ty">Some</span>(move) }
     a = math.max(a, eval)
-    <span class="kw">if</span> (beta &lt;= a) <span class="kw">return</span> (best, bestMove) <span class="cm">// ④ cutoff ✂ — skip the rest</span>
+    <span class="kw">if</span> (beta &lt;= a) <span class="kw">return</span> (best, bestMove)
   }
   (best, bestMove)
 }</pre></div>
             </div>
             <ul class="marks">
-                <li class="reveal">① <strong>Order before you search.</strong> One <span class="mono">sortBy</span> is the difference between O(b<sup>d</sup>) and O(b<sup>d/2</sup>) — the cheapest speedup in the engine.</li>
-                <li class="reveal">② <strong>Three ways to bottom out</strong> — mate, stalemate, or out of depth. Someone has to say a number.</li>
-                <li class="reveal">③ <strong>α is a ratchet.</strong> It only rises, carrying "the best I can already force" down every branch.</li>
+                <li class="reveal">① <strong>Bottom out.</strong> Mate, stalemate, or out of depth: hand back a number, always from the <em>mover's</em> perspective.</li>
+                <li class="reveal">② <strong>Order before you search.</strong> One <span class="mono">sortBy</span> is the difference between O(b<sup>d</sup>) and O(b<sup>d/2</sup>), the cheapest speedup in the engine.</li>
+                <li class="reveal">③ <strong>The negamax flip.</strong> Your best is my worst: negate the child's score, swap the window <span class="mono">(-beta, -a)</span>. My floor becomes your ceiling; no separate black branch.</li>
                 <li class="reveal">④ <strong>The cutoff.</strong> One integer comparison discards every remaining move in the list.</li>
-                <li class="reveal muted">The real one lives at <span class="mono">Engine.scala:119-164</span> — same shape, plus the mirrored min-branch for black.</li>
+                <li class="reveal muted">Each player only ever raises their own floor <span class="mono">a</span>; the sign flip at the turn boundary does the rest.</li>
             </ul>
         </div>
     </div>
@@ -784,7 +813,7 @@ body.editing .edit-banner { opacity: 1; }
 
 <!-- ════════════════════════════════════════════════════════
      SLIDE 9 · THE PAYOFF CHART
-     Speaker notes: Log scale — every gridline is 10×. The gap
+     Speaker notes: Log scale: every gridline is 10×. The gap
      at depth 6 is ~21,000×. And the kicker: pruning only pays
      if you search GOOD moves first → MVV-LVA. "Sorting a list
      is worth more than a faster CPU."
@@ -792,7 +821,7 @@ body.editing .edit-banner { opacity: 1; }
 <section class="slide">
     <div class="slide-content">
         <div class="kicker reveal">The payoff</div>
-        <h2 class="reveal">Positions searched, by depth <span class="muted" style="font-size: 0.55em; font-weight: 400;">(log scale — every gridline is 10×)</span></h2>
+        <h2 class="reveal">Positions searched, by depth <span class="muted" style="font-size: 0.55em; font-weight: 400;">(log scale: every gridline is 10×)</span></h2>
         <div class="reveal">
             <svg class="chart-svg" viewBox="0 0 760 430" style="max-height: 56vh;" role="img" aria-label="Line chart comparing minimax and alpha-beta node counts by depth on a log scale">
                 <!-- gridlines: one per decade -->
@@ -840,32 +869,39 @@ body.editing .edit-banner { opacity: 1; }
                 <text x="676" y="140" font-size="15" font-weight="700" fill="#0f1420" text-anchor="end">~21,000× fewer</text>
             </svg>
         </div>
-        <p class="reveal muted">The fine print: pruning is only this good if strong moves are searched <strong style="color: var(--ink);">first</strong> — so captures get ordered by <em>most valuable victim, least valuable attacker</em>. Best case O(b<sup>d/2</sup>): <strong style="color: var(--blue);">double the depth, same budget.</strong></p>
+        <p class="reveal muted">Theoretical curves for <span class="mono">b = 35</span>, chess's average branching factor: minimax is exactly b<sup>d</sup>, α–β is the proven best case under <em>perfect</em> move ordering, and a real engine lands between the lines. That's why captures are searched <strong style="color: var(--ink);">first</strong> (most valuable victim, least valuable attacker): the closer to perfect ordering, the closer to <strong style="color: var(--blue);">double the depth on the same budget.</strong></p>
     </div>
 </section>
 
 <!-- ════════════════════════════════════════════════════════
-     SLIDE 10 · MAKE / UNMAKE
-     Speaker notes: Confession slide — "I'm a functional
-     programmer and v1 was pure: copy the board every move.
-     The profiler disagreed." Millions of nodes per search →
-     mutate, recurse, undo. The returned Int is the undo token.
+     SLIDE 10 · THE FIRST SPEEDUP: STOP COPYING
+     Speaker notes: This is the performance-engineering beat.
+     Where does a search spend its time? Legality testing:
+     every candidate move at every node gets played and
+     king-checked. v1 allocated a fresh board for each one,
+     ~35 allocations per node, millions per search. The fix
+     is make/unmake: ONE scratch board per node, mutate, test,
+     undo (the returned piece is the undo token, the Move ADT
+     carries the rest). The one copy kept: each search node
+     clones the 64-int array once (a single memcpy), because
+     sibling lines share nothing. Rule: delete the copies
+     profiling flags, keep the one correctness demands.
      ════════════════════════════════════════════════════════ -->
 <section class="slide">
     <div class="slide-content">
         <div class="kicker reveal">Engineering for speed</div>
-        <h2 class="reveal">Make / unmake — where I gave up <span class="accent">purity</span></h2>
+        <h2 class="reveal">The first speedup: <span class="accent">stop copying the board</span></h2>
         <div class="two-col">
             <div>
                 <ul class="marks">
-                    <li class="reveal"><strong>v1 was purely functional</strong>: immutable board, copy on every move. Beautiful. Millions of copies per search.</li>
-                    <li class="reveal"><strong>v2 mutates</strong>: play the move on <em>one</em> board, recurse, then undo it on the way back up.</li>
-                    <li class="reveal">Zero allocation on the hot path — the move itself carries everything needed to reverse it.</li>
-                    <li class="reveal">Immutability is a default, <strong>not a religion</strong> — measure, then decide.</li>
+                    <li class="reveal"><strong>Where the time went</strong>: legality testing. Every candidate move at every node gets played and king-checked; v1 allocated a fresh board for each one, ~35 per node, millions per search.</li>
+                    <li class="reveal"><strong>The fix is make/unmake</strong>: <em>one</em> scratch board per node. Play the candidate, test the king, undo it. The returned piece is the undo token; the move carries the rest.</li>
+                    <li class="reveal"><strong>One copy survives</strong>: each search node clones the 64-int array once (a single memcpy), because sibling lines must share nothing.</li>
+                    <li class="reveal">The rule: delete the copies profiling flags, <strong>keep the one correctness demands</strong>.</li>
                 </ul>
             </div>
             <div class="reveal">
-                <div class="code-title">Board.scala — one pattern match, both directions</div>
+                <div class="code-title">Board.scala: one pattern match, both directions</div>
                 <div class="code-panel"><pre><span class="kw">def</span> makeMove(move: <span class="ty">Move</span>): <span class="ty">Int</span> = {
   <span class="kw">val</span> piece = getPiece(move.from)
   move <span class="kw">match</span> {
@@ -889,7 +925,7 @@ body.editing .edit-banner { opacity: 1; }
      Speaker notes: "At depth 0 someone has to say a number."
      Material + piece-square tables (Michniewski's simplified
      eval). Heatmap: knights are terrible on the rim, great in
-     the center — the table encodes chess wisdom I learned as
+     the center; the table encodes chess wisdom I learned as
      a kid, as 64 integers. King swaps tables in the endgame.
      ════════════════════════════════════════════════════════ -->
 <section class="slide">
@@ -906,14 +942,14 @@ body.editing .edit-banner { opacity: 1; }
                     <div class="tile" style="text-align:center; padding: clamp(0.4rem,1vw,0.8rem);"><div class="num" style="font-size: clamp(1rem,2.2vw,1.6rem);">♕ 900</div><div class="lbl">queen</div></div>
                 </div>
                 <ul class="marks">
-                    <li class="reveal">Score = material + a <strong>piece-square table</strong> bonus per piece — 64 integers of distilled chess wisdom.</li>
+                    <li class="reveal">Score = material + a <strong>piece-square table</strong> bonus per piece: 64 integers of distilled chess wisdom.</li>
                     <li class="reveal">The king has <strong>two</strong> tables: hide in the middlegame, lead in the endgame.</li>
                     <li class="reveal">One number out; the <em>search</em> supplies the tactics.</li>
                 </ul>
             </div>
             <div class="reveal" style="display:flex; flex-direction:column; align-items:center; gap: 0.5rem;">
                 <div class="hm-grid" id="knightHeatmap" role="img" aria-label="Knight piece-square table heatmap: negative values on the rim, positive in the center"></div>
-                <p class="muted" style="font-size: var(--small-size);">knight table — <span style="color:var(--amber); font-weight:600;">rim: −50</span> · <span style="color:var(--blue); font-weight:600;">center: +20</span>. Grandma was right.</p>
+                <p class="muted" style="font-size: var(--small-size);">knight table &nbsp;·&nbsp; <span style="color:var(--amber); font-weight:600;">rim: −50</span> · <span style="color:var(--blue); font-weight:600;">center: +20</span>. Grandma was right.</p>
             </div>
         </div>
     </div>
@@ -924,8 +960,11 @@ body.editing .edit-banner { opacity: 1; }
      Speaker notes: "How do you unit-test a move generator when
      one obscure en-passant edge case only appears in position
      4 million?" Answer: count leaf nodes, compare to Stockfish.
-     One wrong count → split per move → binary-search the bug.
-     The d6 run = the overnight run story.
+     Stress the scope: not just the start position, also a set
+     of known nasty test positions (built to torture castling,
+     en passant, promotion), each at several depths. One wrong
+     count → split per move → binary-search the bug. The d6
+     run = the overnight run story.
      ════════════════════════════════════════════════════════ -->
 <section class="slide">
     <div class="slide-content">
@@ -934,10 +973,11 @@ body.editing .edit-banner { opacity: 1; }
         <div class="two-col" style="align-items: start;">
             <div>
                 <ul class="marks">
-                    <li class="reveal">A move-generator bug might only appear in <strong>one obscure position</strong> — example-based tests can't cover that.</li>
-                    <li class="reveal"><strong>Perft(d)</strong>: count every leaf node of the legal move tree to depth <em>d</em>. One number that fingerprints the <em>entire</em> rule set.</li>
-                    <li class="reveal">Compare against <strong>Stockfish</strong> — any mismatch means a rules bug; split counts per move and binary-search it down.</li>
-                    <li class="reveal">Depth 6 was <strong>the overnight run</strong> — node-for-node identical. ✓</li>
+                    <li class="reveal">A move-generator bug might only appear in <strong>one obscure position</strong>; example-based tests can't cover that.</li>
+                    <li class="reveal"><strong>Perft(d)</strong>: count every leaf node of the legal move tree to depth <em>d</em>.</li>
+                    <li class="reveal">Checked against <strong>Stockfish</strong> from the start position <em>and</em> a set of complex test positions, built to torture castling, en passant and promotion, each at several depths.</li>
+                    <li class="reveal">Any mismatch means a rules bug</li>
+                    <li class="reveal">Depth 6 took <strong> 6 hours</strong> in the first iteration. Now ~1-2 hours</li>
                 </ul>
             </div>
             <div class="reveal">
@@ -949,10 +989,10 @@ body.editing .edit-banner { opacity: 1; }
                         <tr><td>3</td><td>8,902</td><td class="ok">match ✓</td></tr>
                         <tr><td>4</td><td>197,281</td><td class="ok">match ✓</td></tr>
                         <tr><td>5</td><td>4,865,609</td><td class="ok">match ✓</td></tr>
-                        <tr class="hl"><td>6</td><td>119,060,324</td><td class="ok">match ✓ 🌙</td></tr>
+                        <tr class="hl"><td>6</td><td>119,060,324</td><td class="ok">match ✓</td></tr>
                     </tbody>
                 </table>
-                <p class="muted" style="font-size: var(--small-size); margin-top: 0.5rem;">already at depth 3, castling / en passant / promotion bugs shift the count</p>
+                <p class="muted" style="font-size: var(--small-size); margin-top: 0.5rem;">start position shown; the harder suites got the same treatment</p>
             </div>
         </div>
     </div>
@@ -960,15 +1000,15 @@ body.editing .edit-banner { opacity: 1; }
 
 <!-- ════════════════════════════════════════════════════════
      SLIDE 13 · RESULTS & HONEST LIMITS
-     Speaker notes: Be honest — it makes the rest credible.
+     Speaker notes: Be honest; it makes the rest credible.
      Depth 4 in seconds; beats me in casual play; I lose the
-     careful games. Each limitation maps to a known fix — I
+     careful games. Each limitation maps to a known fix; I
      know exactly WHY it's slow, and that's the fun part.
      ════════════════════════════════════════════════════════ -->
 <section class="slide">
     <div class="slide-content">
         <div class="kicker reveal">Scoreboard</div>
-        <h2 class="reveal">It beats me — <span class="accent">if I play fast</span></h2>
+        <h2 class="reveal">It beats me</h2>
         <div class="two-col" style="align-items: start;">
             <div>
                 <p class="reveal" style="margin-bottom: var(--element-gap);"><strong>What it does today</strong></p>
@@ -979,11 +1019,11 @@ body.editing .edit-banner { opacity: 1; }
                 </ul>
             </div>
             <div>
-                <p class="reveal" style="margin-bottom: var(--element-gap);"><strong>What I'd fix next — and how</strong></p>
+                <p class="reveal" style="margin-bottom: var(--element-gap);"><strong>What I'd fix next, and how</strong></p>
                 <ul class="marks">
                     <li class="reveal"><strong>Horizon effect</strong>: it stops mid-capture-chain → quiescence search</li>
-                    <li class="reveal"><strong>Re-searches repeated positions</strong> → transposition table (Zobrist hashing)</li>
-                    <li class="reveal"><strong>No threefold-repetition detection</strong> → position hashes, not move lists</li>
+                    <li class="reveal"><strong>Re-searches repeated positions</strong> → transposition table</li>
+                    <li class="reveal"><strong>No threefold-repetition detection</strong> → count of position hashes</li>
                     <li class="reveal"><strong>Legality check is the bottleneck</strong> → targeted <em>isSquareAttacked</em></li>
                 </ul>
             </div>
@@ -998,7 +1038,7 @@ body.editing .edit-banner { opacity: 1; }
      SLIDE 14 · WHAT'S NEXT
      Speaker notes: Two frontiers. (1) Bitboards: the whole
      board as twelve 64-bit ints; move gen becomes shifts &
-     masks, material count becomes popcount — CPU-native chess.
+     masks, material count becomes popcount: CPU-native chess.
      (2) Replace my hand-written eval with a learned one:
      self-play RL, AlphaZero-style. Search stays; knowledge
      gets learned. Land the Atira tie: classical algorithms +
@@ -1023,8 +1063,8 @@ body.editing .edit-banner { opacity: 1; }
                 <h3 style="font-size: var(--h3-size); font-family: var(--font-display); margin-bottom: var(--element-gap);">A learned evaluation</h3>
                 <ul class="marks">
                     <li>Replace my 64-integer tables with a <strong>neural network</strong> trained by self-play reinforcement learning</li>
-                    <li>AlphaZero needed <strong>zero human chess knowledge</strong> — hours of self-play to superhuman</li>
-                    <li>The search machinery stays; the <em>knowledge</em> gets learned — classical algorithms + learned models beat either alone</li>
+                    <li>AlphaZero needed <strong>zero human chess knowledge</strong>: hours of self-play to superhuman</li>
+                    <li>The search machinery stays; the <em>knowledge</em> gets learned; classical algorithms + learned models beat either alone</li>
                 </ul>
             </div>
         </div>
@@ -1034,9 +1074,9 @@ body.editing .edit-banner { opacity: 1; }
 <!-- ════════════════════════════════════════════════════════
      SLIDE 15 · CLOSING
      Speaker notes: Slow down. "Chess isn't solved. Neither is
-     the engine — that's the point. It's the most fun way I
+     the engine, and that's the point. It's the most fun way I
      know to study search, optimization and honest testing."
-     Offer: happy to take questions — or a game.
+     Offer: happy to take questions, or a game.
      ════════════════════════════════════════════════════════ -->
 <section class="slide board-bg">
     <div class="slide-content" style="align-items: flex-start;">
@@ -1047,10 +1087,10 @@ body.editing .edit-banner { opacity: 1; }
             <span class="accent" style="color: var(--blue);">That's the point.</span>
         </p>
         <p class="reveal muted" style="margin-top: clamp(1rem, 3vh, 2rem); max-width: 40em;">
-            One board, 64 squares — and inside it: search, pruning, bit-level optimization, honest testing against a gold standard, and a road that leads straight to modern ML.
+            One board, 64 squares, and inside it: search, pruning, bit-level optimization, honest testing against a gold standard, and a road that leads straight to modern ML.
         </p>
         <p class="reveal" style="margin-top: clamp(1rem, 3vh, 2rem); font-weight: 600;">
-            Thank you. Questions — <span class="accent" style="color: var(--blue);">or a game?</span> ♟
+            Thank you. Questions, <span class="accent" style="color: var(--blue);">or a game?</span> ♟
         </p>
     </div>
 </section>
@@ -1190,7 +1230,7 @@ class SlidePresentation {
 }
 
 /* ===========================================
-   INLINE EDITOR — click text to edit, auto-saves to
+   INLINE EDITOR: click text to edit, auto-saves to
    localStorage, Ctrl+S downloads the edited file.
    =========================================== */
 class InlineEditor {
