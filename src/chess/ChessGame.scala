@@ -9,6 +9,7 @@ import processing.event.KeyEvent
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
+import scala.util.{Failure, Success}
 
 class ChessGame extends GameBase {
 
@@ -44,9 +45,14 @@ class ChessGame extends GameBase {
           if (gameState.playWithEngine) {
             waitingForEngine = true
             Future {
-              val updatedState = gameState.playEngineMove()
-              gameStateOpt = Option(updatedState)
-              waitingForEngine = false
+              gameState.playEngineMove()
+            }.onComplete {
+              case Success(updatedState) =>
+                gameStateOpt = Option(updatedState)
+                waitingForEngine = false
+              case Failure(e) =>
+                e.printStackTrace()
+                waitingForEngine = false
             }
           }
         }

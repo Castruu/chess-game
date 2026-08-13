@@ -118,16 +118,17 @@ object Engine {
 
   }
 
-  private def applyMove(state: ChessState, move: Move): ChessState =
-    state.movePiece(
-      Board.boardPositionToSquare(move.from),
-      Board.boardPositionToSquare(move.to),
-      state.board.getPiece(move.from),
-      move match {
-        case p: Promotion => Some(p.promoteTo)
-        case _ => None
-      }
+  private def applyMove(state: ChessState, move: Move): ChessState = {
+    val newBoard = state.board.copy(board = state.board.board.clone())
+    val movedPiece = newBoard.makeMove(move)
+    if (movedPiece == -1) return state
+
+    state.copy(
+      board = newBoard,
+      whiteTurn = !state.whiteTurn,
+      moveStack = state.moveStack.appended(move)
     )
+  }
 
   def search(state: ChessState, depth: Int = 1, alpha: Int = -MATE, beta: Int = MATE): (Int, Option[Move]) = {
     if(state.isCheckmate) {
@@ -148,9 +149,9 @@ object Engine {
         case _ => 0
       }
 
-    var best = -MATE - 1  // below any reachable score, so even an all-losing position still picks a move
+    var best = -MATE - 1
     var bestMove: Option[Move] = None
-    var a = alpha
+    var a = alpha // -INF
     for (move <- moves) {
       val eval = -search(applyMove(state, move), depth - 1, -beta, -a)._1
       if (eval > best) {

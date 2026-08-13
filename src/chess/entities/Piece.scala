@@ -151,7 +151,7 @@ object MoveGenerator {
             if (board.isPromotionRank(posOnBoard, Piece.isWhite(pieceToMove))) {
               val pieceToPromote = Piece.Moved | (if (Piece.isWhite(pieceToMove)) Piece.White else 0);
               for(bits <- Piece.Bishop to Piece.Queen) {
-                moves += Promotion(from, posOnBoard, pieceToPromote | bits, pieceToMove)
+                moves += Promotion(from, posOnBoard, pieceToPromote | bits, piece)
               }
             } else {
               moves += Capture(from, posOnBoard, piece)
@@ -172,7 +172,7 @@ object MoveGenerator {
               if (board.isPromotionRank(posOnBoard, Piece.isWhite(pieceToMove))) {
                 val pieceToPromote = Piece.Moved | (if (Piece.isWhite(pieceToMove)) Piece.White else 0);
                 for(bits <- Piece.Bishop to Piece.Queen) {
-                  moves += Promotion(from, posOnBoard, pieceToPromote | bits, pieceToMove)
+                  moves += Promotion(from, posOnBoard, pieceToPromote | bits, Piece.None)
                 }
               } else {
                 moves += NormalMove(from, posOnBoard)

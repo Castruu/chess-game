@@ -88,7 +88,7 @@ case class ChessState(
     val toPos = Board.squareToBoardPosition(to);
     if (piece != board.getPiece(fromPos)) return this;
     val possibleMoves = legalMoves.getOrElse(fromPos, Set.empty).filter(it => it.to == toPos)
-    if (possibleMoves.isEmpty) return this;
+    if (possibleMoves.isEmpty) return this
     val move = if (possibleMoves.size > 1) {
       possibleMoves.map(it => it.asInstanceOf[Promotion])
         .find(it => Piece.getPieceBits(it.promoteTo) == Piece.getPieceBits(promotionBits.get))
@@ -97,12 +97,12 @@ case class ChessState(
 
     if (move.isEmpty) return this;
 
-    val newBoard = board.copy(board = board.board.clone())   // child gets its own array
+    val newBoard = board.copy(board = board.board.clone())
     val movedPiece = newBoard.makeMove(move.get)
     if (movedPiece == -1) return this;
 
     copy(
-      board = newBoard,                                       // <- was missing entirely
+      board = newBoard,
       whiteTurn = !whiteTurn,
       moveStack = moveStack.appended(move.get)
     )
@@ -156,8 +156,8 @@ case class ChessState(
   }
 
   def playEngineMove(): ChessState = {
-    val before = System.currentTimeMillis();
-    val (eval, bestMove) = Engine.search(this, ENGINE_DEPTH);
+    val before = System.currentTimeMillis()
+    val (eval, bestMove) = Engine.search(this, ENGINE_DEPTH)
     if (bestMove.isDefined) {
       val now = System.currentTimeMillis();
       println(s"Time taken to perform move: ${(now - before)}")
